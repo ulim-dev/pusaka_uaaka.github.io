@@ -50,7 +50,7 @@ footer{text-align:center;padding:16px;color:var(--mut);border-top:1px solid var(
 <section id="v-body"><div class="slot"><label>Tahun akademik <select id="t" aria-label="Tahun akademik"></select></label></div><div id="sb"></div></section>
 <section id="v-status"><div class="slot"></div>
 <h2>Kelompok status</h2><div class="row" id="stats"></div>
-<h2>Surat Keputusan</h2><div class="row" id="sk"></div><small>SK muncul setelah Anda memilih kelompok status. Klik SK untuk menampilkan dokumennya.</small><div id="info"></div></section>
+<h2>Surat Keputusan</h2><div class="row" id="sk"></div><small>Pilih TA dahulu, lalu pilih kelompok status; SK muncul di sini. Klik SK untuk menampilkan dokumennya.</small><div id="info"></div></section>
 <section id="v-data"><div class="slot"></div>
 <h2>Rincian mahasiswa</h2>
 <div class="row"><input id="q" type="search" placeholder="Cari nama atau NIM" aria-label="Cari nama atau NIM">
@@ -127,23 +127,25 @@ const inSK=(r,id)=>id=="na"?r.st=="N":id=="do"?r.st=="D":r.sk==id;
 [["t","Pilih TA",r=>"TA "+r.ta],["a","Semua angkatan",r=>"Angkatan "+r.ang],["p","Semua prodi",r=>r.p],["s","Semua semester",r=>r.s],["k","Semua kategori",r=>KAT[r.k]]].forEach(([id,all,f])=>{
 $(id).innerHTML=`<option value="">${all}</option>`+[...new Set(id=="t"?TA_LIST.map(v=>"TA "+v):rows.map(f))].map(v=>`<option>${v}</option>`).join("")});
 function draw(){
-$("list").hidden=location.hash=="#status"&&status===null;
+const T=$("t").value,onS=location.hash=="#status",st0=onS?status:null,sk0=onS?sk:"";
+const base=T?rows.filter(r=>"TA "+r.ta==T):[];
+$("list").hidden=onS&&(!T||status===null);
 const q=$("q").value.toLowerCase();
-const active=status!==null||["q","t","a","p","s","k"].some(id=>$(id).value);
+const active=!!T&&(!onS||status!==null);
 $("tb").closest(".wrap").hidden=!active;
-shown=!active?[]:rows.filter(r=>(!status||r.st==status)&&(!sk||inSK(r,sk))&&(!$("t").value||"TA "+r.ta==$("t").value)&&(!$("a").value||"Angkatan "+r.ang==$("a").value)&&(!$("p").value||r.p==$("p").value)&&(!$("s").value||r.s==$("s").value)&&(!$("k").value||KAT[r.k]==$("k").value)&&(r.nama+" "+r.nim).toLowerCase().includes(q));
+shown=!active?[]:base.filter(r=>(!st0||r.st==st0)&&(!sk0||inSK(r,sk0))&&(!$("a").value||"Angkatan "+r.ang==$("a").value)&&(!$("p").value||r.p==$("p").value)&&(!$("s").value||r.s==$("s").value)&&(!$("k").value||KAT[r.k]==$("k").value)&&(r.nama+" "+r.nim).toLowerCase().includes(q));
 $("tb").innerHTML=shown.map((r,i)=>`<tr><td>${i+1}</td><td>${r.nim}</td><td>${r.nama}</td><td>${r.p}</td><td>${r.s}</td><td>${KAT[r.k]}</td><td>${ST[r.st]}</td></tr>`).join("");
-$("n").textContent=!active?"Klik kelompok status, atau cari nama/NIM, untuk menampilkan data.":shown.length?`${shown.length} dari ${rows.length} mahasiswa`:"Tidak ada yang cocok. Ubah kata cari atau hapus filter.";
+$("n").textContent=!T?"Pilih TA terlebih dahulu untuk menampilkan data.":!active?"Klik kelompok status untuk menampilkan data.":!base.length?"Belum ada data untuk "+T+".":shown.length?`${shown.length} dari ${base.length} mahasiswa`:"Tidak ada yang cocok. Ubah kata cari atau hapus filter.";
 const ta=$("t").value,d=rows.filter(r=>"TA "+r.ta==ta);
 const baris=(nama,x)=>{const c=v=>x.filter(r=>r.st==v).length;return `<tr><th>${nama}</th><td>${c("A")}</td><td>${c("N")}</td><td>${c("U")}</td><td><b>${x.length-c("D")}</b></td><td>${c("D")}</td></tr>`};
 $("sb").innerHTML=d.length?`<h2>Student body ${ta}</h2><div class="wrap"><table><thead><tr><th>Prodi</th><th>Aktif</th><th>Non Aktif</th><th>Menunggu UKOMNAS</th><th>Student body</th><th>Drop Out</th></tr></thead><tbody>${[...new Set(d.map(r=>r.p))].map(p=>baris(p,d.filter(r=>r.p==p))).join("")}${baris("Jumlah",d)}</tbody></table></div><small>Student body = aktif + non aktif + menunggu UKOMNAS. Drop out tidak dihitung.</small>`:ta?`<h2>Student body ${ta}</h2><small>Belum ada data untuk periode ini.</small>`:"<h2>Student body</h2><small>Pilih TA untuk melihat student body.</small>";
-$("stats").innerHTML=[["","Seluruh data"],...Object.entries(ST)].map(([v,t])=>`<button class="st" data-st="${v}" aria-pressed="${status==v}"><b>${rows.filter(r=>!v||r.st==v).length}</b>${t}</button>`).join("");
-$("sk").innerHTML=SK.filter(([id])=>status!==null&&(!$("t").value||rows.some(r=>"TA "+r.ta==$("t").value&&inSK(r,id)))&&(status==""||(status=="A"?rows.some(r=>r.sk==id&&r.st=="A"):id=={N:"na",D:"do",U:"ukom"}[status]))).map(([id,t,no,tg,f])=>`<div><button data-sk="${id}" aria-pressed="${sk==id}">${t}<small>No. ${no}/2026, ${tg}. ${rows.filter(r=>inSK(r,id)).length} nama</small></button><a class="doc" href="${FOLDER}${f}.pdf" target="_blank" rel="noopener">Lihat dokumen ↗</a></div>`).join("");
+$("stats").innerHTML=!T?"<small>Pilih TA terlebih dahulu untuk melihat angka dan SK.</small>":[["","Seluruh data"],...Object.entries(ST)].map(([v,t])=>`<button class="st" data-st="${v}" aria-pressed="${status==v}"><b>${base.filter(r=>!v||r.st==v).length}</b>${t}</button>`).join("");
+$("sk").innerHTML=SK.filter(([id])=>!!T&&status!==null&&base.some(r=>inSK(r,id))&&(status==""||(status=="A"?base.some(r=>r.sk==id&&r.st=="A"):id=={N:"na",D:"do",U:"ukom"}[status]))).map(([id,t,no,tg,f])=>`<div><button data-sk="${id}" aria-pressed="${sk==id}">${t}<small>No. ${no}/2026, ${tg}. ${base.filter(r=>inSK(r,id)).length} nama</small></button><a class="doc" href="${FOLDER}${f}.pdf" target="_blank" rel="noopener">Lihat dokumen ↗</a></div>`).join("");
 if($("info").dataset.id!==sk){$("info").dataset.id=sk;const c=SK.find(x=>x[0]==sk),u=c&&FOLDER+c[4]+".pdf";
 $("info").innerHTML=c?`<p><a class="doc" href="${u}" target="_blank" rel="noopener">Buka ${c[1]} di tab baru ↗</a></p><iframe src="${u}" title="Dokumen SK ${c[1]}"></iframe>`:""}}
 $("stats").onclick=e=>{const b=e.target.closest("button");if(b){status=b.dataset.st;sk="";["q","a","p","s","k"].forEach(id=>$(id).value="");draw()}};
 $("sk").onclick=e=>{const b=e.target.closest("button");if(b){sk=sk==b.dataset.sk?"":b.dataset.sk;draw()}};
-["q","t","a","p","s","k"].forEach(id=>$(id).oninput=draw);
+["q","t","a","p","s","k"].forEach(id=>$(id).oninput=()=>{if(id=="t")sk="";draw()});
 $("reset").onclick=()=>{status=null;sk="";["q","t","a","p","s","k"].forEach(id=>$(id).value="");draw()};
 $("csv").onclick=()=>{const t=[["TA","NIM","Nama","Prodi","Semester","Kategori","Status"],...shown.map(r=>[r.ta,r.nim,r.nama,r.p,r.s,KAT[r.k],ST[r.st]])].map(a=>a.map(v=>`"${v}"`).join(",")).join("\n");
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download="status_mahasiswa.csv";a.click()};
