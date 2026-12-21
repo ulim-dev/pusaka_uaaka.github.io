@@ -82,52 +82,7 @@ const SK=[
 const D3="DIII Kebidanan",MK="DIV MIK",FA="S1 Farmasi",KB="S1 Kebidanan",PB="Profesi Bidan";
 const KAT={R:"Reguler",K:"KIP/KIP-K",T:"RPL Transfer",P:"RPL Perolehan"};
 const ST={A:"Aktif",N:"Non Aktif",D:"Drop Out",U:"Menunggu UKOMNAS"};
-const rows=[];
-// Ganti TA sebelum menambahkan kelompok data tahun akademik lain
-let TA="2026/2027 Ganjil";
-const TA_AKTIF=TA, TA_LIST=["2026/2027 Ganjil","2026/2027 Genap"];
-const FOLDER="sk/"; // nama folder PDF di GitHub
-// g(sk, prodi, semester, NIM awal, kategori, daftar). Format: [NIM=]Nama[*kategori][!status]. NIM berurutan otomatis.
-function g(sk,p,s,nim,k,list){list.split(";").forEach(x=>{
-let st=sk=="ukom"?"U":"A",c=k,sem=s;
-x=x.replace(/@(\w+)/,(_,v)=>(sem=v,"")).replace(/!(\w)/,(_,v)=>(st=v,"")).replace(/\*(\w)/,(_,v)=>(c=v,""));
-if(x.includes("=")){[nim,x]=x.split("=");nim=+nim}
-rows.push({ta:TA,ang:"20"+String(nim).slice(0,2),sk,p,s:sem,nim:String(nim++),nama:x,k:c,st})})}
-
-g("maba",D3,"I",26111001,"K","SHIRLI CAHYA ERDINA*R;DEWI LESTARI;ERETINA WANDIK;FINSENSIA WINI BOLU;FITRI SANDORA;NAZWA RAHMATUL SOLEHA;OKTAVIA ANGGRAENI;PUTRI DEWI EKASARI;SAMIRA ENGA LIKA;SANTY CECELIA;SHOFIYYATUL HUSNA;SUSANA SAVIRA RENDA;VINSENSIA LODO;WINDY IRYANI FIMBAY;ISNAWATI CAHYANINGRUM");
-g("reg",D3,"III",25111001,"K","HELDA SELSA HARUNI;QAYLA FARAH NUR LATIFAH;FIRBI ZAIN ALISHA;INDRI ERNAWATI;FATMA KURNIAWATI;ALITA CESYA MOCODOMPIS;TIARA SESI YOY MBALI*R;FRANCISKA WANDA ASTRI*R;AZZIRA VANYA SURYA RAMADHAN*R;MONA ADITYA MAHARANI*R;RIRIS FITRIANINGRUM*R;CLAUDIA LAWUNEDI RAGA KIRUK*R;USWATUN HASANAH AL MUJAHIDA*R;VILEIN KRISMA TESLATU*R;DHEVY AYU SAMUDRO*R!N;SELVISTA KERIN HERNANDA*R;YALIEN BAHABOL*R!N");
-g("reg",D3,"V",24111001,"K","LAILA FITRATUNNISA;IMELDA KUSNIA WINDY;ANGGIT AMELIA VIRGIN;CHALISTA HEPY VRISCASARI;KHALA YULIANTI;PUTRI NURHASANAH;ERIANA ERIN*R;FIRNANDA ARTIKA PUTRI*R;IMELDA INTAN DIAN SAPUTRI*R;JELITA*R;LILYAN AJENG TRIANI*R;MARTHA GABY*R;SINTA SETYANINGSIH*R;TERA*R");
-g("reg",D3,"Lanjut",21111002,"R","ANJELI PERTIWI!D@X;22111009=SANIA SUMTAKI!N@VIII;22111012=TRI MURTI ANGELINA BIYA!N@VIII;23111004=DINDA MELTIYANA*K!D@IX");
-
-g("maba",MK,"I",26121001,"K","ALENSIUS KONDO;AULIA HEVIANDINAWATI;FADILLA DEWI SYAFITRI;LAUDYA DEVIA ARIMBI;MARLEYN SOFTLY TOMASOA;MELISA ANGGRAINI;SYIFA' DANAN DEWI;AL RIDHO DJOHAN KUSUMA ATMADJA*R;ERLY ELIESSER LODAR*R;FHIRA AURA SUDRAJAT*R;JEAN NITA ANTONETA WATAT*R;NURUL ILMI*R;SALMA KHALISAH SYAHSARI*R;SYIFA FITRIANI SABILA*R");
-g("rplm",MK,"I",26122001,"T","ARILY DE RANI;AULIA LADUNNY;DEVI KURNIA SARI;DIAN PUSPITA RINI;LEVSI FEBRI PRATAMA;LINTANG LOKITA SWARA;MARIANO PILAFEN RUMBA LAE;MAYASARI EKA PRATIWI;MUHAMMAD FAUZAN;NATALIA DIANA LESTARI;NINA RAHMADLIYANI;NUR KHARISMA IJMIYANTI;OKI SULISTIYOWATI;RATNA NURUL HIDAYAH;R.A. AGENG PRAYOGA;REZQA AMALIZA;SYARIFAH AZ ZAHRA;VIKA AURALIA MARSHA AZIZAH;26124001=FIKA ARUMI DYAH FARATRI*P;UNDARI NURKALIS*P;WAHYU WIJAYA WIDIYANTO*P");
-g("reg",MK,"III",25221001,"K","NUR LAILI HASANAH;KING KIN AYU LAKSMI;RISNA AYU PUSPITASARI;GHESSA HERSA RAMADAN;VORTUNATA LESTARI LERO*R;PIUS X JAYA DARA IWANG*R;REINHARD YUNUS RATMALA*R;STEVANY HELSIN LALAAR*R;VIRA ADELIA RISMAN*R");
-g("reg",MK,"III",25222001,"T","YANI NOVITA;BHELLA ANATHEIASANDRIYANI;EDWIN WIBOWO;KUNI MAGHFUROH;SHANTIE KAUTSAR;ELMI ANIFAH;YUSHINTA;WAHYU DHANA PURWITA;WINDA RAMADANTI;EVI KURNIAWATI;EDI SUPARYANTA;DEFI RIANTINI;NABELA S. TUPAMAHU;25122001=DEDY ARISANDI;DWI SETYA PAMBUDI;DYAN RISKA ROHMASARI;MIFTA DWI ARIANI;PRISAI PURNAMA ADI;PUJIWIYATMI;SETYO HERMAWAN;YALID FATTAH NURBUWANA;DENOK RAHMI HARTATI");
-g("reg",MK,"IV",24222015,"P","KHALIZA NUR AGNESSIFA;24222021=SEPTIAN ADI WIBOWO");
-g("reg",MK,"V",24221001,"K","FADILAH;PINASTHIKA ESHA WAHYUNING TYAS;RYSKA NUR AISYAH;FELIXA RARA NAZAHRA;SONIA ANGGA SARI;ANANDA GERBY PUTRI WIJAYA*R;24221008=CHELSEA NATALIA DELISKA BOLAGI*R;CHELSEA OLIVIA ARDHANI*R;DAMAIANA FEBRYMIA NUGROHO*R;24221012=SITA PURBASARI*R");
-g("reg",MK,"V",24122005,"T","MAGFIRA APRILIA NAWU!D;DINI SAKTI LESTARI!N");
-g("reg",MK,"VII",23221001,"R","ANNISA DEFRIYANTI ROHMA;23221003=CILVIA OKTAVIANINGSIH*K;DESTRI WULANTARI;JOKO DWI SAPUTRA;ZUKHROFATUDDIEN");
-
-g("maba",FA,"I",26131001,"K","DESCY FASYA APRILIA;ERISA KHARISMA AYUNINGTYAS;FREDERIKA RIRIN MONE;KHUSNUL CHOTIMAH A.PITO;LUSINDA VINA KADIWARU;NAJWA MARSA ASTUTI;SITI ASIFA NURUL HIKMAH;EVA PEBRI VALENTIN*R;GRESELLA SWENTINIA DAAM*R;JESISKA EHE*R;LIDIYA SARI SAPUTRI*R;NUR FATIMAH*R;SEPTIAN UMBU MEHA*R;WIDIA PUSPITA*R");
-g("rplf",FA,"I",26132001,"T","IVANA HARIYANTI;NANDIA ARLESIA;NUNUNG SRI WAHYUNI;SITI FADILAH DJAELANI");
-g("reg",FA,"III",25331001,"R","NUR HAKIKI*K;VIVIN RAMBU ANJURI*K;M. RIO SETIAWAN*K;JOYVEBYOLA ELGA PUTRI ROHMAD;AGUSTIANI ETRIN ANGGUT;AINUR SYIAH MAGFIROH;ATENUS BUSUP!N;DARLIA PINGGIRAN KIWO;25331010=RAIHAN MAHARANI KAISUPY;SAYLINDRI YANI THALIYA;WEHOLINA TIRZA KOBAK;YALIAPSA WIRIP ELEK WALILO!N");
-g("reg",FA,"V",24331001,"K","YUSI AMALIA SAFITRI;SALWA AZZAHRAH AHMADI;ADESTA WIDYANINGSIH;ANNISA CHANDRA AGUSTIN;HERMINISARI KUDU DANGA;APRILIA WORUMBOI*R;DINA RESTI MARTINA*R;FEBRIANA RENITA LOE*R;JOIH APRIDA BAHABOL*R;MARIA FANNY CAHYA LESTARI*R;MIRANDA*R;OTOPIN SUB*R;STERA PIETRIX RAHARUSUN*R;YULINDA JUNITA ISIR*R");
-g("reg",FA,"VII",23331001,"R","ADINDA MARIKSA MASAYU AYULIANDRI;ASHILLA HILDA RAHMANI;DESTHA MAYCRISTIA;EVARINA MELPINA YORLIN EMY PAHABOL;JESSICA NATALIE BESSIE;PADILAH FUJI ASTUTI*K;NOVIANI;NOVITA PANJAITAN;ONA MARIA FATIMA KIIK!N;LENI;SAGITA MAULANA SHOFIA");
-g("reg",FA,"Lanjut",19331003,"R","ANALIA@XV;19331019=FRIE DHANTI AYUNDA P.@XV;22331004=FATMAWATI D. MAU@IX;22331019=SRY AIDA WULAN DARY!D@IX;WINDA MAHDALENA@IX;YOSUA YAHULI KOBAK@IX");
-
-g("maba",KB,"I",26141001,"K","ECHA PUTRI KHALISA;JEFIRA LALI WUDA MUDE;MAGDALEN TIFANING DAPAROKA;MARIA INCE PIJA;MELLY DIANA;MIFTA HUNISSA AZARA;NAZWA ALYA CHUMAIRA;DINNY YUNIATI*R;MANDA IHA LAUBESSY*R;MUTIARA*R;PUTRI SERA*R;ROLINA*R");
-g("rplb",KB,"I",26142001,"T","AGNES LASMI;DIAN MARDIANA;DWI SEPTI PORNINGSIH;DYAHAYU ISNAIN RAMADANI;EPI APRILIA;FADMAWATI;INTAN MAULANA;NIA NURJANAH;PRISKILA DIAS JULITA;RITA INDRIASTUTI;ROCHABELLA RAHMAWATI RIYANTO;TRI KUWATI");
-g("reg",KB,"III",25341001,"R","ZULKHA ANJA KUSUMA*K;SYIFA NOVIANI PUTRI*K;KANAYA GRECIA*K;CLAUDIA LAURA PUTRI CANIAGO;AGUSTINA TOBO;ANASTASIA MELSIANI PAULINA GHUNU;AZZHARA IKA RISNA PUTRI;JOSICA AVRILIA;MARZALINA;MAYANG SEPTI INTANTRI;UMI MARSELA;VIONA;VIONNA FIRENDFIELD AMNESTYA SAPUTRA");
-g("reg",KB,"V",24341001,"K","ANINDITA NAYLA TIARA ATMAJA;MEI HANDAYANI!D;APRININDA MARDHANI;EARLY NUR SAPUTRI;MERLIN TESSA WAHYU NINDA;DEBRINA PUTRI ARFIANTI*R;DHIYA WIJAYANTI*R;FITRI DWI RAMADHANI*R;LENI WIDYASTUTI*R;NABHILA AYU HAPSARI*R;NOVELA NAUW*R!N;OLIVIA RILFIANA*R;QUEENY FATIKA ADISTIRA*R;SEPTIKA DEBORA*R;SESILIA*R");
-g("reg",KB,"VII",22341011,"R","JESLIN AUDRIAN ALEXANDRA;23341001=BETSHEBA TWITANY KHARISMA GRIETHA EFELIN;FRANSISKA NILA DEWI PRATAMA;MARIA ELLCENIA MARDIADINATA;IRMA APRILIA;KASILDA SINJA;KRISTIANI NATALIA;LEDY ANJELA;HERLI PUTRI SANDORA*K;SESILIA BERTA;SYAHDA SALSABILA RAMDIAS;TERA AYU PRAMETA SARI;TERESA DANIELA BUDHOARKO DYAH KUSUMA;THERESIA CINDERELLA RANI");
-g("reg",KB,"Lanjut",20341011,"R","JASMINE ALYA NURHALIZA!N@XIII;20341015=MARIA ANGELIKA!N@XIII;21341006=MENTARI BUNGSU R. D.!N@XI;22341008=DIAH FITRIANI NUFUS!D@IX;25142001=ANANDA PUTRI SUPARDI!N@-;25142008=JULIANTY KORA!N@-");
-
-g("bidan",PB,"I",26151001,"R","SALMA AVRILA HANIFAH;AGATA SAIRLALAI;ANETA PRADITA AYU;AYU VRADILA;CALISTA MAHARANI;CINDY ABERTA NINGRUM;DESTHIANI INDAH TAHUN;DEWI AYU PUSPITASARI;EMI LULUK MUTAZAH;EVA ELYA SARI;FEBRYANTI ULANTIKA;FITRI MAWARTI;HIDAYATUL MUBIDAH;LAURENCIA IRA AZZAHRA;LAURENSIANA MIRSA BUNGA KOTA;LUTFIYAH AZIZAH;OLIVIA RAUDHATUL JANAH;OPI CHOERLEN;PUTRI ALDIYANA FRATIKA;PUTRI AYU PRABANDARI;RIKA APRILIA;RISA FEBREYANTI;SINDI ASTIKARANI;SUSIANA HANDAYANI;TALITHA RITYA MAIMUNABILA;WASTI SOFIA SERUNI NIEUWGUINEA PRAWAR");
-g("reg",PB,"II",25251001,"R","NURUL IMTIHANAH;VITA CATURWATI;NADIA SABRINA PUTRI;PUJI WULANDARI;ZENI ASTUTI;PINGKAN AYU SAPUTRI;DESAK PUTU WAHYU SARI");
-g("ukom",PB,"-",25151005,"R","LIFPIMPIN BU'ULOLO;MAGDALENA EPIDAR TELAUMBANUA;25151011=THANIA ARIANI;25154011=PAULENNA;25151002=FEBRINA MULYANI MARPAUNG;25151004=KETUT CICA VIOLORA;25151012=TIRTA YOLANDA SILALAHI;VALENTESA DWIYANTI HABA");
-
-// Dua nama ini hanya ada di SK Non Aktif, tidak di lampiran penetapan
-rows.forEach(r=>{if(r.s=="-"&&r.st=="N")r.sk="na"});
+const rows=[]; // diisi dari Supabase (fungsi daftar_mahasiswa)
 const $=id=>document.getElementById(id);
 // ===== Supabase: salin dari Supabase Dashboard > Project Settings > API (Project URL dan anon/publishable key) =====
 const SUPABASE_URL="https://rnduvunfpdywltfvvdhf.supabase.co",SUPABASE_KEY="sb_publishable_w3aqP2qLcKAMRL-yv9M0qQ_lRs6H_QL",BUCKET="sk";
@@ -142,8 +97,15 @@ const w=window.open("","_blank");
 try{const u=await pdfUrl(f);w?w.location=u:location.href=u}catch(e){w&&w.close();alert("Dokumen tidak bisa dibuka ("+(e.message||"error")+")")}}let status=null,sk="",shown=[],user=null;
 // SK non aktif & DO disaring menurut status
 const inSK=(r,id)=>id=="na"?r.st=="N":id=="do"?r.st=="D":r.sk==id;
+function isiFilter(){
 [["t","Pilih TA",r=>"TA "+r.ta],["a","Semua angkatan",r=>"Angkatan "+r.ang],["p","Semua prodi",r=>r.p],["s","Semua semester",r=>r.s],["k","Semua kategori",r=>KAT[r.k]]].forEach(([id,all,f])=>{
-$(id).innerHTML=`<option value="">${all}</option>`+[...new Set(id=="t"?TA_LIST.map(v=>"TA "+v):rows.map(f))].map(v=>`<option>${v}</option>`).join("")});
+const lama=$(id).value;$(id).innerHTML=`<option value="">${all}</option>`+[...new Set(id=="t"?TA_LIST.map(v=>"TA "+v):rows.map(f))].map(v=>`<option>${v}</option>`).join("");$(id).value=lama});
+}
+isiFilter();
+let urut=0;
+// pengunjung yang belum login: hanya nama pertama utuh
+const samarkan=n=>String(n??"").trim().split(/\s+/).map((w,i)=>i?w[0]+"*".repeat(w.length-1):w).join(" ");
+async function muat(){if(!sb)return;const n=++urut,{data,error}=await sb.rpc("daftar_mahasiswa");if(n!==urut)return;rows.length=0;if(error)alert("Data gagal dimuat ("+error.message+")");else rows.push(...(user?data:data.map(r=>({...r,nama:samarkan(r.nama)}))));isiFilter();draw()}
 function draw(){
 const T=$("t").value,onS=location.hash=="#status",st0=onS?status:null,sk0=onS?sk:"";
 const base=T?rows.filter(r=>"TA "+r.ta==T):[];
@@ -169,7 +131,7 @@ $("sk").onclick=e=>{const b=e.target.closest("button");if(b){sk=sk==b.dataset.sk
 $("reset").onclick=()=>{status=null;sk="";["q","t","a","p","s","k"].forEach(id=>$(id).value="");draw()};
 $("csv").onclick=()=>{const t=[["TA","NIM","Nama","Prodi","Semester","Kategori","Status"],...shown.map(r=>[r.ta,r.nim,r.nama,r.p,r.s,KAT[r.k],ST[r.st]])].map(a=>a.map(v=>`"${v}"`).join(",")).join("\n");
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download="status_mahasiswa.csv";a.click()};
-const setUser=u=>{if((u?u.id:null)===(user?user.id:null))return;user=u;$("auth").textContent=u?"Keluar":"Masuk";$("auth").title=u?u.email:"";$("info").dataset.id="";draw()};
+const setUser=u=>{if((u?u.id:null)===(user?user.id:null))return;user=u;$("auth").textContent=u?"Keluar":"Masuk";$("auth").title=u?u.email:"";$("info").dataset.id="";rows.length=0;draw();setTimeout(muat)};
 if(sb){sb.auth.getSession().then(({data})=>setUser(data.session?data.session.user:null));sb.auth.onAuthStateChange((_e,ses)=>setUser(ses?ses.user:null))}
 $("auth").onclick=()=>user?sb.auth.signOut():askLogin("");
 $("lc").onclick=()=>$("login").close();
@@ -180,7 +142,7 @@ const{error}=await sb.auth.signInWithPassword({email:$("le").value.trim(),passwo
 if(error)return $("lmsg").textContent=error.code=="invalid_credentials"||error.status==400?"Email atau kata sandi salah.":"Gagal masuk ("+(error.code||error.message)+")";
 $("lp").value="";$("login").close()};
 document.addEventListener("click",e=>{const a=e.target.closest("[data-pdf],[data-login]");if(!a)return;e.preventDefault();a.dataset.pdf?openPdf(a.dataset.pdf):askLogin("Masuk untuk melihat dokumen.")});
-draw();
+draw();muat();
 const dr=$("drawer");
 $("menu").onclick=()=>dr.showModal();
 dr.onclick=e=>{if(e.target.closest("a")||e.clientX>dr.getBoundingClientRect().right)dr.close()};
