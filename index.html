@@ -84,6 +84,7 @@ dialog#login{margin:auto;height:fit-content;max-height:92vh;overflow:auto;width:
 <h2>Rincian mahasiswa</h2>
 <div class="row"><input id="q" type="search" placeholder="Cari nama atau NIM" aria-label="Cari nama atau NIM">
 <details class="multi" id="a" data-all="Semua angkatan"><summary>Semua angkatan</summary><div></div></details><details class="multi" id="p" data-all="Semua prodi"><summary>Semua prodi</summary><div></div></details><details class="multi" id="s" data-all="Semua semester"><summary>Semua semester</summary><div></div></details><details class="multi" id="k" data-all="Semua kategori"><summary>Semua kategori</summary><div></div></details>
+<details class="multi" id="fs" data-all="Semua status"><summary>Semua status</summary><div></div></details>
 <button id="reset">Hapus filter</button><button id="csv" hidden>Unduh CSV</button></div>
 <div id="list" class="kunci"><p id="n"></p><div class="wrap"><table><thead><tr><th>No</th><th>NIM</th><th>Nama</th><th>Prodi</th><th>Semester</th><th>Kategori</th><th>Status</th></tr></thead><tbody id="tb"></tbody></table></div></div>
 </section>
@@ -104,7 +105,7 @@ const SK=[
 ["do","Pemberhentian (drop out)","099a/X","5 Okt 2026","SK_PEMBERHENTIAN_MHS_2627"]];
 const D3="DIII Kebidanan",MK="DIV MIK",FA="S1 Farmasi",KB="S1 Kebidanan",PB="Profesi Bidan";
 const KAT={R:"Reguler",K:"KIP/KIP-K",T:"RPL Transfer",P:"RPL Perolehan"};
-const ST={A:"Aktif",N:"Non Aktif",D:"Drop Out",U:"Menunggu UKOMNAS"};
+const ST={A:"Aktif",N:"Non Aktif",D:"DO/Diberhentikan",U:"Menunggu UKOMNAS"};
 const rows=[]; // diisi dari Supabase (fungsi daftar_mahasiswa)
 const $=id=>document.getElementById(id);
 // ===== Supabase: salin dari Supabase Dashboard > Project Settings > API (Project URL dan anon/publishable key) =====
@@ -120,14 +121,14 @@ const w=window.open("","_blank");
 try{const u=await pdfUrl(f);w?w.location=u:location.href=u}catch(e){w&&w.close();alert("Dokumen tidak bisa dibuka ("+(e.message||"error")+")")}}let status=null,sk="",shown=[],user=null;
 // SK non aktif & DO disaring menurut status
 const inSK=(r,id)=>id=="na"?r.st=="N":id=="do"?r.st=="D":r.sk==id;
-const MULTI=["a","p","s","k"];
+const MULTI=["a","p","s","k","fs"];
 function dipilih(id){return [...$(id).querySelectorAll("input:checked")].map(i=>i.value)}
 const cocok=(id,v)=>{const x=dipilih(id);return !x.length||x.includes(v)};
 const kosongkan=()=>MULTI.forEach(id=>{$(id).querySelectorAll("input").forEach(i=>i.checked=false);$(id).open=false});
 document.addEventListener("click",e=>MULTI.forEach(id=>{if(!$(id).contains(e.target))$(id).open=false}));
 function isiFilter(){
-[["t","Pilih TA",r=>"TA "+r.ta],["a","Semua angkatan",r=>"Angkatan "+r.ang],["p","Semua prodi",r=>r.p],["s","Semua semester",r=>r.s],["k","Semua kategori",r=>KAT[r.k]]].forEach(([id,all,f])=>{
-const opsi=[...new Set(rows.map(f))];
+[["t","Pilih TA",r=>"TA "+r.ta],["a","Semua angkatan",r=>"Angkatan "+r.ang],["p","Semua prodi",r=>r.p],["s","Semua semester",r=>r.s],["k","Semua kategori",r=>KAT[r.k]],["fs","Semua status",r=>ST[r.st]]].forEach(([id,all,f])=>{
+const opsi=id=="fs"?Object.values(ST):[...new Set(rows.map(f))];
 if(id=="t"){const lama=$(id).value;$(id).innerHTML=`<option value="">${all}</option>`+opsi.map(v=>`<option>${v}</option>`).join("");$(id).value=lama;return}
 const lama=dipilih(id);$(id).querySelector("div").innerHTML=opsi.map(v=>`<label><input type="checkbox" value="${v}"${lama.includes(v)?" checked":""}>${v}</label>`).join("")});
 }
@@ -144,12 +145,12 @@ $("list").hidden=onS&&(!T||status===null);
 const q=$("q").value.toLowerCase();
 const active=!!T&&(!onS||status!==null);
 $("tb").closest(".wrap").hidden=!active;
-shown=!active?[]:base.filter(r=>(!st0||r.st==st0)&&(!sk0||inSK(r,sk0))&&cocok("a","Angkatan "+r.ang)&&cocok("p",String(r.p))&&cocok("s",String(r.s))&&cocok("k",String(KAT[r.k]))&&(r.nama+" "+r.nim).toLowerCase().includes(q));
+shown=!active?[]:base.filter(r=>(!st0||r.st==st0)&&(!sk0||inSK(r,sk0))&&cocok("a","Angkatan "+r.ang)&&cocok("p",String(r.p))&&cocok("s",String(r.s))&&cocok("k",String(KAT[r.k]))&&cocok("fs",String(ST[r.st]))&&(r.nama+" "+r.nim).toLowerCase().includes(q));
 $("tb").innerHTML=shown.map((r,i)=>`<tr><td>${i+1}</td><td>${r.nim}</td><td>${r.nama}</td><td>${r.p}</td><td>${r.s}</td><td>${KAT[r.k]}</td><td>${ST[r.st]}</td></tr>`).join("");
 $("n").textContent=!T?"Pilih TA terlebih dahulu untuk menampilkan data.":!active?"Klik kelompok status untuk menampilkan data.":!base.length?"Belum ada data untuk "+T+".":shown.length?`${shown.length} dari ${base.length} mahasiswa`:"Tidak ada yang cocok. Ubah kata cari atau hapus filter.";
 const ta=$("t").value,d=rows.filter(r=>"TA "+r.ta==ta);
 const baris=(nama,x)=>{const c=v=>x.filter(r=>r.st==v).length;return `<tr><th>${nama}</th><td>${c("A")}</td><td>${c("N")}</td><td>${c("U")}</td><td><b>${x.length-c("D")}</b></td><td>${c("D")}</td></tr>`};
-$("sb").innerHTML=d.length?`<h2>Student body ${ta}</h2><div class="wrap"><table><thead><tr><th>Prodi</th><th>Aktif</th><th>Non Aktif</th><th>Menunggu UKOMNAS</th><th>Student body</th><th>Drop Out</th></tr></thead><tbody>${[...new Set(d.map(r=>r.p))].map(p=>baris(p,d.filter(r=>r.p==p))).join("")}${baris("Jumlah",d)}</tbody></table></div><small>Student body = aktif + non aktif + menunggu UKOMNAS. Drop out tidak dihitung.</small>`:ta?`<h2>Student body ${ta}</h2><small>Belum ada data untuk periode ini.</small>`:"<h2>Student body</h2><small>Pilih TA untuk melihat student body.</small>";
+$("sb").innerHTML=d.length?`<h2>Student body ${ta}</h2><div class="wrap"><table><thead><tr><th>Prodi</th><th>Aktif</th><th>Non Aktif</th><th>Menunggu UKOMNAS</th><th>Student body</th><th>DO/Diberhentikan</th></tr></thead><tbody>${[...new Set(d.map(r=>r.p))].map(p=>baris(p,d.filter(r=>r.p==p))).join("")}${baris("Jumlah",d)}</tbody></table></div><small>Student body = aktif + non aktif + menunggu UKOMNAS. DO/Diberhentikan tidak dihitung.</small>`:ta?`<h2>Student body ${ta}</h2><small>Belum ada data untuk periode ini.</small>`:"<h2>Student body</h2><small>Pilih TA untuk melihat student body.</small>";
 $("stats").innerHTML=!T?"<small>Pilih TA terlebih dahulu untuk melihat angka dan SK.</small>":[["","Seluruh data"],...Object.entries(ST)].map(([v,t])=>`<button class="st" data-st="${v}" aria-pressed="${status==v}"><b>${base.filter(r=>!v||r.st==v).length}</b>${t}</button>`).join("");
 $("sk").innerHTML=SK.filter(([id])=>!!T&&status!==null&&base.some(r=>inSK(r,id))&&(status==""||(status=="A"?base.some(r=>r.sk==id&&r.st=="A"):id=={N:"na",D:"do",U:"ukom"}[status]))).map(([id,t,no,tg,f])=>`<div><button data-sk="${id}" aria-pressed="${sk==id}">${t}<small>No. ${no}/2026, ${tg}. ${base.filter(r=>inSK(r,id)).length} nama</small></button><a class="doc" href="#" data-pdf="${f}">Lihat dokumen ↗</a></div>`).join("");
 if($("info").dataset.id!==sk){$("info").dataset.id=sk;const c=SK.find(x=>x[0]==sk);
@@ -158,7 +159,7 @@ else if(!user)$("info").innerHTML=`<p><small>Dokumen SK hanya bisa dilihat setel
 else{$("info").innerHTML="<small>Memuat dokumen…</small>";pdfUrl(c[4]).then(u=>{if($("info").dataset.id==sk)$("info").innerHTML=`<p><a class="doc" href="#" data-pdf="${c[4]}">Buka ${c[1]} di tab baru ↗</a></p><iframe src="${u}" title="Dokumen SK ${c[1]}"></iframe>`}).catch(e=>{$("info").innerHTML=`<small>Dokumen tidak bisa dimuat (${e.message||"error"}).</small>`})}}}
 $("stats").onclick=e=>{const b=e.target.closest("button");if(b){status=b.dataset.st;sk="";$("q").value="";kosongkan();draw()}};
 $("sk").onclick=e=>{const b=e.target.closest("button");if(b){sk=sk==b.dataset.sk?"":b.dataset.sk;draw()}};
-["q","t","a","p","s","k"].forEach(id=>$(id).oninput=()=>{if(id=="t")sk="";draw()});
+["q","t","a","p","s","k","fs"].forEach(id=>$(id).oninput=()=>{if(id=="t")sk="";draw()});
 $("reset").onclick=()=>{status=null;sk="";["q","t"].forEach(id=>$(id).value="");kosongkan();draw()};
 $("csv").onclick=()=>{if(!user)return;const t=[["TA","NIM","Nama","Prodi","Semester","Kategori","Status"],...shown.map(r=>[r.ta,r.nim,r.nama,r.p,r.s,KAT[r.k],ST[r.st]])].map(a=>a.map(v=>`"${v}"`).join(",")).join("\n");
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download="status_mahasiswa.csv";a.click()};
