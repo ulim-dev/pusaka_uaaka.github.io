@@ -99,7 +99,7 @@ try{const u=await pdfUrl(f);w?w.location=u:location.href=u}catch(e){w&&w.close()
 const inSK=(r,id)=>id=="na"?r.st=="N":id=="do"?r.st=="D":r.sk==id;
 function isiFilter(){
 [["t","Pilih TA",r=>"TA "+r.ta],["a","Semua angkatan",r=>"Angkatan "+r.ang],["p","Semua prodi",r=>r.p],["s","Semua semester",r=>r.s],["k","Semua kategori",r=>KAT[r.k]]].forEach(([id,all,f])=>{
-const lama=$(id).value;$(id).innerHTML=`<option value="">${all}</option>`+[...new Set(id=="t"?TA_LIST.map(v=>"TA "+v):rows.map(f))].map(v=>`<option>${v}</option>`).join("");$(id).value=lama});
+const lama=$(id).value;$(id).innerHTML=`<option value="">${all}</option>`+[...new Set(rows.map(f))].map(v=>`<option>${v}</option>`).join("");$(id).value=lama});
 }
 isiFilter();
 let urut=0;
