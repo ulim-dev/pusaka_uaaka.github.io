@@ -133,7 +133,7 @@ const $=id=>document.getElementById(id);
 const SUPABASE_URL="https://rnduvunfpdywltfvvdhf.supabase.co",SUPABASE_KEY="sb_publishable_w3aqP2qLcKAMRL-yv9M0qQ_lRs6H_QL",BUCKET="sk";
 let sb=null;
 try{if(window.supabase&&!SUPABASE_URL.startsWith("ISI"))sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){console.error(e)}
-const pdfUrl=async f=>{const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(f+".pdf",600);if(error)throw error;return data.signedUrl};
+const pdfUrl=async f=>{const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(f.replace(/_/g," ")+".pdf",600);if(error)throw error;return data.signedUrl};
 const askLogin=m=>{$("lmsg").textContent=m||"";if(!$("login").open)$("login").showModal()};
 async function openPdf(f){
 if(!sb)return askLogin("Login belum dikonfigurasi. Isi SUPABASE_URL dan SUPABASE_KEY di index.html.");
