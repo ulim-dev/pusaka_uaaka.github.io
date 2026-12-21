@@ -78,7 +78,7 @@ dialog#login{margin:auto;height:fit-content;max-height:92vh;overflow:auto;width:
 <h2>Rincian mahasiswa</h2>
 <div class="row"><input id="q" type="search" placeholder="Cari nama atau NIM" aria-label="Cari nama atau NIM">
 <select id="a" aria-label="Angkatan"></select><select id="p" aria-label="Prodi"></select><select id="s" aria-label="Semester"></select><select id="k" aria-label="Kategori"></select>
-<button id="reset">Hapus filter</button><button id="csv">Unduh CSV</button></div>
+<button id="reset">Hapus filter</button><button id="csv" hidden>Unduh CSV</button></div>
 <div id="list"><p id="n"></p><div class="wrap"><table><thead><tr><th>No</th><th>NIM</th><th>Nama</th><th>Prodi</th><th>Semester</th><th>Kategori</th><th>Status</th></tr></thead><tbody id="tb"></tbody></table></div></div>
 </section>
 </main>
@@ -146,9 +146,9 @@ $("stats").onclick=e=>{const b=e.target.closest("button");if(b){status=b.dataset
 $("sk").onclick=e=>{const b=e.target.closest("button");if(b){sk=sk==b.dataset.sk?"":b.dataset.sk;draw()}};
 ["q","t","a","p","s","k"].forEach(id=>$(id).oninput=()=>{if(id=="t")sk="";draw()});
 $("reset").onclick=()=>{status=null;sk="";["q","t","a","p","s","k"].forEach(id=>$(id).value="");draw()};
-$("csv").onclick=()=>{const t=[["TA","NIM","Nama","Prodi","Semester","Kategori","Status"],...shown.map(r=>[r.ta,r.nim,r.nama,r.p,r.s,KAT[r.k],ST[r.st]])].map(a=>a.map(v=>`"${v}"`).join(",")).join("\n");
+$("csv").onclick=()=>{if(!user)return;const t=[["TA","NIM","Nama","Prodi","Semester","Kategori","Status"],...shown.map(r=>[r.ta,r.nim,r.nama,r.p,r.s,KAT[r.k],ST[r.st]])].map(a=>a.map(v=>`"${v}"`).join(",")).join("\n");
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download="status_mahasiswa.csv";a.click()};
-const setUser=u=>{if((u?u.id:null)===(user?user.id:null))return;user=u;$("auth").textContent=u?"Keluar":"Masuk";$("auth").title=u?u.email:"";$("info").dataset.id="";rows.length=0;draw();setTimeout(muat)};
+const setUser=u=>{if((u?u.id:null)===(user?user.id:null))return;user=u;$("csv").hidden=!u;$("auth").textContent=u?"Keluar":"Masuk";$("auth").title=u?u.email:"";$("info").dataset.id="";rows.length=0;draw();setTimeout(muat)};
 if(sb){sb.auth.getSession().then(({data})=>setUser(data.session?data.session.user:null));sb.auth.onAuthStateChange((_e,ses)=>setUser(ses?ses.user:null))}
 $("auth").onclick=()=>user?sb.auth.signOut():askLogin("");
 $("lc").onclick=()=>$("login").close();
