@@ -174,10 +174,11 @@ function dipilih(id){return [...$(id).querySelectorAll("input:checked")].map(i=>
 const cocok=(id,v)=>{const x=dipilih(id);return !x.length||x.includes(v)};
 const kosongkan=()=>MULTI.forEach(id=>{$(id).querySelectorAll("input").forEach(i=>i.checked=false);$(id).open=false});
 document.addEventListener("click",e=>MULTI.forEach(id=>{if(!$(id).contains(e.target))$(id).open=false}));
+const TA_DB=new Set();
 function isiFilter(){
 window.isiTA?.();
 [["t","Pilih TA",r=>"TA "+r.ta],["a","Semua angkatan",r=>"Angkatan "+r.ang],["p","Semua prodi",r=>r.p],["s","Semua semester",r=>r.s],["k","Semua kategori",r=>KAT[r.k]],["fs","Semua status",r=>ST[r.st]]].forEach(([id,all,f])=>{
-const opsi=id=="fs"?Object.values(ST):[...new Set(rows.map(f))];
+const opsi=id=="fs"?Object.values(ST):[...new Set([...rows.map(f),...(id=="t"?[...TA_DB].map(t=>"TA "+t):[])])];
 if(id=="t"){const lama=$(id).value;$(id).innerHTML=`<option value="">${all}</option>`+opsi.map(v=>`<option>${v}</option>`).join("");$(id).value=lama;return}
 const lama=dipilih(id);$(id).querySelector("div").innerHTML=opsi.map(v=>`<label><input type="checkbox" value="${v}"${lama.includes(v)?" checked":""}>${v}</label>`).join("")});
 }
@@ -277,13 +278,13 @@ const isiDaftar=()=>{const a=daftarTA();$("lta").innerHTML=a.map(t=>`<li>${esc(t
 const bentuk=t=>t.replace(/ganjil|genap/i,"S").replace(/\d/g,"#");
 $("adm").addEventListener("click",e=>{const t=e.target.closest("[data-tab]");if(!t)return;
 $("adm").querySelectorAll("[data-tab]").forEach(x=>{x.setAttribute("aria-pressed",x==t);$(x.dataset.tab).hidden=x!=t});$("amsg").textContent=""});
-async function muatTA(){const{data,error}=await sb.from("tahun_akademik").select("ta");if(error)return console.error(error);data.forEach(x=>tambahan.add(x.ta));isiTA()}
+async function muatTA(){const{data,error}=await sb.from("tahun_akademik").select("ta");if(error)return console.error(error);data.forEach(x=>{if(/[<>"]/.test(x.ta))return;tambahan.add(x.ta);TA_DB.add(x.ta)});isiFilter()}
 $("fta").onsubmit=async e=>{e.preventDefault();const f=e.target,v=f.elements.baru.value.trim(),ada=daftarTA(),akhir=ada[0]||"";
 if(ada.includes(v))return pesan("TA itu sudah ada.");
 if(!aman({v})||akhir&&!ada.some(t=>bentuk(t)==bentuk(v)))return pesan("Format tidak sama. Contoh yang benar: "+akhir);
 const{error}=await sb.from("tahun_akademik").insert({ta:v});if(error)return pesan("Gagal menyimpan: "+error.message);
-tambahan.add(v);f.reset();isiTA();pesan("TA "+v+" tersimpan.")};
-if(sb){muatSK();sb.auth.onAuthStateChange(()=>setTimeout(cek))}
+tambahan.add(v);TA_DB.add(v);f.reset();isiFilter();pesan("TA "+v+" tersimpan.")};
+if(sb){muatSK();muatTA();sb.auth.onAuthStateChange(()=>setTimeout(cek))}
 fsk.onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(["ta","id","judul","nomor","tanggal"].map(k=>[k,fsk.elements[k].value.trim()])),pdf=fsk.pdf.files[0];
 if(!aman(o))return pesan('Jangan pakai tanda < > atau ".');
 const lama=SK.find(x=>x[5]==o.ta&&x[0]==o.id);if(!pdf&&!lama)return pesan("Pilih file PDF untuk SK baru.");
