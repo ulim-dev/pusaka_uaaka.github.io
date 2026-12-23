@@ -334,13 +334,20 @@ const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSuppor
 for(let n=1;n<=Math.min(doc.numPages,20);n++){const c=await(await doc.getPage(n)).getTextContent();
 hal.push(c.items.map(i=>i.str+(i.hasEOL?"\n":"")).join(""))}
 return hal}
+// buang garis tabel (deret piksel gelap yang panjang) agar OCR tidak salah baca
+function hapusGaris(d,w,h){const n=w*h,g=new Uint8Array(n),buang=new Uint8Array(n),min=Math.round(w*.05);
+for(let i=0;i<n;i++)g[i]=(d[i*4]*299+d[i*4+1]*587+d[i*4+2]*114)/1000;
+const sapu=(luar,dalam,ke)=>{for(let a=0;a<luar;a++){let m=0;for(let b=0;b<=dalam;b++){if(b<dalam&&g[ke(a,b)]<180)continue;if(b-m>=min)for(let x=m;x<b;x++)buang[ke(a,x)]=1;m=b+1}}};
+sapu(h,w,(y,x)=>y*w+x);sapu(w,h,(x,y)=>y*w+x);
+for(let i=0;i<n;i++){d[i*4]=d[i*4+1]=d[i*4+2]=buang[i]?255:g[i]}}
 // OCR di browser untuk PDF hasil scan: halaman 1, lalu halaman berikutnya sampai tanggal penetapan ketemu
 async function ocrPdf(file,basi){if(!window.Tesseract)throw new Error("OCR gagal dimuat");
 const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;
 const w=await Tesseract.createWorker("ind"),hal=[];
-try{for(let n=1;n<=Math.min(doc.numPages,20);n++){if(basi())break;pesan(`Membaca hasil scan, halaman ${n} dari ${Math.min(doc.numPages,20)}…`+(doc.numPages>20?" (hanya 20 halaman pertama, tambahkan sisa NIM manual)":""));
-const pg=await doc.getPage(n),lebar=pg.getViewport({scale:1}).width,vp=pg.getViewport({scale:2000/lebar}),c=document.createElement("canvas");
-c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+try{await w.setParameters({tessedit_pageseg_mode:"4"});for(let n=1;n<=Math.min(doc.numPages,20);n++){if(basi())break;pesan(`Membaca hasil scan, halaman ${n} dari ${Math.min(doc.numPages,20)}…`+(doc.numPages>20?" (hanya 20 halaman pertama, tambahkan sisa NIM manual)":""));
+const pg=await doc.getPage(n),lebar=pg.getViewport({scale:1}).width,vp=pg.getViewport({scale:2200/lebar}),c=document.createElement("canvas");
+c.width=vp.width;c.height=vp.height;const cx=c.getContext("2d");await pg.render({canvasContext:cx,viewport:vp}).promise;
+const img=cx.getImageData(0,0,c.width,c.height);hapusGaris(img.data,c.width,c.height);cx.putImageData(img,0,0);
 hal.push((await w.recognize(c)).data.text);}}
 finally{await w.terminate()}
 return hal}
@@ -397,7 +404,7 @@ const semua=hal.join("\n");if(basi())return;
 $("teks-sk").textContent=semua.trim()||"(tidak ada teks terbaca)";$("lihat-teks").hidden=false;
 if(semua.trim().length<50)return pesan("Hasil scan tidak terbaca. Isi nomor dan tanggal secara manual.");
 $("nim-sk").value=ambilNim(semua).join("\n");cekNim();
-const h=polaSK(semua);
+const h=polaSK(semua);h.nomor=h.nomor.replace(/^[^A-Za-z0-9]+/,"");
 const singkat=v=>v.replace(new RegExp(BLN,"i"),b=>b.toLowerCase()=="agustus"?"Agu":b[0].toUpperCase()+b.slice(1,3).toLowerCase());
 if(K.some(k=>!h[k])&&sb){pesan("Meminta bantuan AI…");
 const teks=hal[0].slice(0,4000)+(hal.length>1?"\n...\n"+(hal.find((x,i)=>i&&/Ditetapkan/i.test(x))||hal[hal.length-1]).slice(-1900):"");
@@ -441,6 +448,7 @@ if(!o.id)return pesan("Pilih kartu kategori SK dulu.");
 if(membaca)return pesan("PDF masih dibaca, tunggu sebentar.");
 const daftar=ambilNim($("nim-sk").value);
 if(daftar.length&&!confirm(`Status ${daftar.length} NIM di TA ${o.ta} akan disesuaikan dengan kartu SK ini. Lanjutkan?`))return;
+if(!daftar.length&&!confirm(`Kotak NIM kosong, jadi status mahasiswa di TA ${o.ta} tidak berubah. Simpan SK saja?`))return;
 if(!aman(o))return pesan('Jangan pakai tanda < > atau ".');
 const lama=SK.find(x=>x[5]==o.ta&&x[0]==o.id);if(!pdf&&!lama)return pesan("Pilih file PDF untuk SK baru.");
 if(lama&&!confirm(`Di TA ${o.ta} sudah ada SK untuk kategori ini: "${asli(lama[1])}", No. ${asli(lama[2])}. Ganti SK di TA ini? SK di TA lain tidak berubah.`))return;
