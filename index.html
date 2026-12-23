@@ -342,7 +342,7 @@ finally{await w.terminate()}
 return hal}
 let bacaKe=0;
 async function bacaSK(){const n=++bacaKe,file=fsk.elements.pdf.files[0],id=fsk.elements.id.value;if(!file||!id)return;
-const K=["nomor","judul","tanggal"],awal=K.map(k=>fsk.elements[k].value),basi=()=>n!==bacaKe||fsk.elements.pdf.files[0]!==file||fsk.elements.id.value!==id;
+const K=["nomor","tanggal"],awal=K.map(k=>fsk.elements[k].value),basi=()=>n!==bacaKe||fsk.elements.pdf.files[0]!==file||fsk.elements.id.value!==id;
 pesan("Membaca PDF…");$("lihat-teks").hidden=true;
 try{let hal=await teksPdf(file);if(basi())return;
 const awalan=polaSK(hal.join("\n"));
@@ -351,12 +351,15 @@ const semua=hal.join("\n");if(basi())return;
 $("teks-sk").textContent=semua.trim()||"(tidak ada teks terbaca)";$("lihat-teks").hidden=false;
 if(semua.trim().length<50)return pesan("Hasil scan tidak terbaca. Isi nomor dan tanggal secara manual.");
 const h=polaSK(semua);
+const singkat=v=>v.replace(new RegExp(BLN,"i"),b=>b.toLowerCase()=="agustus"?"Agu":b[0].toUpperCase()+b.slice(1,3).toLowerCase());
 if(K.some(k=>!h[k])&&sb){pesan("Meminta bantuan AI…");
 const teks=hal[0].slice(0,4000)+(hal.length>1?"\n...\n"+hal[hal.length-1].slice(-1900):"");
 const{data,error}=await sb.functions.invoke("baca-sk",{body:{teks}});
 if(error)console.error(error);else K.forEach(k=>{if(!h[k]&&typeof data?.[k]=="string")h[k]=data[k]})}
 if(basi())return;const kosong=[];
-K.forEach((k,i)=>{const v=(h[k]||"").replace(/[<>]/g,"").replace(/"/g,"'").trim();if(!v)kosong.push(k);else if(fsk.elements[k].value===awal[i])fsk.elements[k].value=v});
+K.forEach((k,i)=>{const v=(k=="tanggal"?singkat(h[k]||""):h[k]||"").replace(/[<>]/g,"").replace(/"/g,"'").trim();if(!v)kosong.push(k);else if(fsk.elements[k].value===awal[i])fsk.elements[k].value=v});
+const m=semua.match(/semester\s+(ganjil|genap)[\s\S]{0,25}?(20\d\d)\s*\/\s*(20\d\d)/i),pilih=fsk.elements.ta.value;
+if(m&&!(pilih.includes(m[2]+"/"+m[3])&&pilih.toLowerCase().includes(m[1].toLowerCase())))return pesan(`PERHATIAN: SK ini menyebut semester ${m[1]} ${m[2]}/${m[3]}, tetapi TA yang dipilih ${pilih}. Ganti TA sebelum menyimpan.`);
 pesan(kosong.length?"Belum terbaca: "+kosong.join(", ")+". Lengkapi manual lalu klik Simpan SK.":"Terisi otomatis. Periksa dulu, lalu klik Simpan SK.")}
 catch(e){console.error(e);if(!basi())pesan("PDF tidak bisa dibaca. Isi manual.")}}
 const kartuDari=e=>e.target.closest("[data-sk-id]"),sorot=x=>$("psk").querySelectorAll("[data-sk-id]").forEach(c=>c.classList.toggle("seret",c==x));
