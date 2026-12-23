@@ -155,7 +155,7 @@ dialog#login{margin:auto;height:fit-content;max-height:92vh;overflow:auto;width:
 <section id="v-status"><div class="slot"></div>
 <h2>Kelompok status</h2><div class="row" id="stats"></div>
 <h2>Surat Keputusan</h2><div class="row" id="sk"></div><small>Pilih TA dahulu, lalu pilih kelompok status; SK muncul di sini. Klik SK untuk menampilkan dokumennya.</small><div id="info"></div></section>
-<section id="v-admin" hidden><h2>Admin</h2><p id="amsg" role="status">Masuk dengan akun admin.</p><div id="adm" hidden><div id="pta"><h3>Tambah tahun akademik</h3><form id="fta"><label>Tahun akademik baru<input name="baru" required></label><button>Simpan TA</button></form><ul id="lta"></ul></div><div id="psk" hidden><h3>Unggah atau ganti SK</h3><form id="fsk"><label>Tahun akademik<select name="ta" required></select></label><div class="pilih"><small>Tarik file PDF SK ke kartu kategorinya, atau klik kartu lalu pilih file.</small><b>Mahasiswa aktif</b><div class="kartu" id="jenis"></div><b>Status lain</b><div class="kartu" id="kel"></div><input type="hidden" name="id"></div><datalist id="kode"></datalist><label>Judul<input name="judul" required></label><label>Nomor<input name="nomor" required></label><label>Tanggal<input name="tanggal" required></label><label>File PDF<input name="pdf" type="file" accept="application/pdf"></label><button>Simpan SK</button><button type="button" id="hapus-sk" hidden>Hapus SK</button></form><details id="lihat-teks" hidden><summary>Teks yang terbaca dari PDF</summary><pre id="teks-sk" style="white-space:pre-wrap;max-height:300px;overflow:auto"></pre></details></div><div id="pmhs" hidden><h3>Data mahasiswa</h3><form id="fcari"><label>Cari NIM atau nama<input id="acari" autocomplete="off"></label><button>Cari</button></form><div id="ahasil"></div><form id="fm"><input type="hidden" name="rid"><label>Tahun akademik<select name="ta" required></select></label><label>Angkatan<input name="ang" required></label><label>NIM<input name="nim" required></label><label>Nama<input name="nama" required></label><label>Prodi<input name="p" required></label><label>Semester<input name="s" required></label><label>Kategori<select name="k"><option value="R">Reguler</option><option value="K">KIP/KIP-K</option><option value="T">RPL Transfer</option><option value="P">RPL Perolehan</option></select></label><label>Status<select name="st"><option value="A">Aktif</option><option value="C">Cuti</option><option value="N">Non Aktif</option><option value="D">DO/Diberhentikan</option><option value="U">Menunggu UKOMNAS</option></select></label><label>Jenis kelamin<select name="jk"><option value="">Belum diisi</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></label><label>Kode SK<input name="sk" list="kode"></label><button id="asimpan">Tambah data</button><button type="reset">Kosongkan</button><button type="button" id="ahapus">Hapus</button></form></div></div></section>
+<section id="v-admin" hidden><h2>Admin</h2><p id="amsg" role="status">Masuk dengan akun admin.</p><div id="adm" hidden><div id="pta"><h3>Tambah tahun akademik</h3><form id="fta"><label>Tahun akademik baru<input name="baru" required></label><button>Simpan TA</button></form><ul id="lta"></ul></div><div id="psk" hidden><h3>Unggah atau ganti SK</h3><form id="fsk"><label>Tahun akademik<select name="ta" required></select></label><div class="pilih"><small>Tarik file PDF SK ke kartu kategorinya, atau klik kartu lalu pilih file.</small><b>Mahasiswa aktif</b><div class="kartu" id="jenis"></div><b>Status lain</b><div class="kartu" id="kel"></div><input type="hidden" name="id"></div><datalist id="kode"></datalist><label>Judul<input name="judul" required></label><label>Nomor<input name="nomor" required></label><label>Tanggal<input name="tanggal" required></label><label>File PDF<input name="pdf" type="file" accept="application/pdf"></label><label style="flex-basis:100%">NIM mahasiswa di SK ini (opsional; terisi dari lampiran, bisa diketik atau diperbaiki manual)<textarea id="nim-sk" rows="6" style="width:100%"></textarea></label><div id="cek-nim" style="flex-basis:100%"></div><button>Simpan SK</button><button type="button" id="hapus-sk" hidden>Hapus SK</button><button type="button" id="batal-status" hidden>Batalkan perubahan status</button><button type="button" id="stop-baca" hidden>Hentikan pembacaan</button></form><details id="lihat-teks" hidden><summary>Teks yang terbaca dari PDF</summary><pre id="teks-sk" style="white-space:pre-wrap;max-height:300px;overflow:auto"></pre></details></div><div id="pmhs" hidden><h3>Data mahasiswa</h3><form id="fcari"><label>Cari NIM atau nama<input id="acari" autocomplete="off"></label><button>Cari</button></form><div id="ahasil"></div><form id="fm"><input type="hidden" name="rid"><label>Tahun akademik<select name="ta" required></select></label><label>Angkatan<input name="ang" required></label><label>NIM<input name="nim" required></label><label>Nama<input name="nama" required></label><label>Prodi<input name="p" required></label><label>Semester<input name="s" required></label><label>Kategori<select name="k"><option value="R">Reguler</option><option value="K">KIP/KIP-K</option><option value="T">RPL Transfer</option><option value="P">RPL Perolehan</option></select></label><label>Status<select name="st"><option value="A">Aktif</option><option value="C">Cuti</option><option value="N">Non Aktif</option><option value="D">DO/Diberhentikan</option><option value="U">Menunggu UKOMNAS</option></select></label><label>Jenis kelamin<select name="jk"><option value="">Belum diisi</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></label><label>Kode SK<input name="sk" list="kode"></label><button id="asimpan">Tambah data</button><button type="reset">Kosongkan</button><button type="button" id="ahapus">Hapus</button></form></div></div></section>
 <section id="v-statistik"><div class="slot"></div>
 <div id="grafik"></div></section>
 <section id="v-data"><div class="slot"></div>
@@ -313,8 +313,9 @@ function isiKartu(){const ta=fsk.elements.ta.value,d=rows.filter(r=>r.ta==ta),id
 const kartu=(k,nama,n)=>`<button type="button" data-sk-id="${esc(k)}" aria-pressed="${id==k}"><strong>${n}</strong><span>${esc(nama)}</span><small>${id==k&&pdf?"Siap disimpan: "+esc(pdf.name):SK.some(x=>x[0]==k&&x[5]==ta)?"✓ SK sudah ada":"Taruh PDF di sini"}</small></button>`;
 $("jenis").innerHTML=[...new Set([...Object.keys(JENIS),...SK.map(x=>x[0])])].filter(k=>!ST_KODE(k)).map(k=>kartu(k,JENIS[k]||k,d.filter(r=>r.sk==k&&r.st=="A").length)).join("");
 $("hapus-sk").hidden=!SK.some(x=>x[0]==id&&x[5]==ta);
+$("batal-status").hidden=!bacaCadangan(kunci(ta,id));
 $("kel").innerHTML=Object.entries(KODE).map(([st,k])=>kartu(k,ST[st],d.filter(r=>r.st==st).length)).join("")}
-function pilihSK(id){fsk.elements.id.value=id;const lama=SK.find(x=>x[0]==id&&x[5]==fsk.elements.ta.value);
+function pilihSK(id){$("nim-sk").value="";$("cek-nim").innerHTML="";fsk.elements.id.value=id;const lama=SK.find(x=>x[0]==id&&x[5]==fsk.elements.ta.value);
 fsk.elements.judul.value=id?lama?asli(lama[1]):"Mahasiswa "+(JENIS[id]||ST[ST_KODE(id)]||id):"";
 ["nomor","tanggal"].forEach((k,i)=>fsk.elements[k].value=lama?asli(lama[2+i]):"");isiKartu();
 pesan(!id?"":lama?"Kategori ini sudah punya SK. Menyimpan akan menggantinya.":"Lengkapi nomor dan tanggal, lalu klik Simpan SK.")}
@@ -327,33 +328,76 @@ tanggal:ambil(new RegExp("(?:Ditetapkan|Pada\\s+tanggal)[\\s\\S]{0,80}?(\\d{1,2}
 async function teksPdf(file){if(!window.pdfjsLib)throw new Error("pembaca PDF gagal dimuat");
 pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise,hal=[];
-for(const n of new Set([1,doc.numPages])){const c=await(await doc.getPage(n)).getTextContent();
+for(let n=1;n<=Math.min(doc.numPages,20);n++){const c=await(await doc.getPage(n)).getTextContent();
 hal.push(c.items.map(i=>i.str+(i.hasEOL?"\n":"")).join(""))}
 return hal}
 // OCR di browser untuk PDF hasil scan: halaman 1, lalu halaman berikutnya sampai tanggal penetapan ketemu
 async function ocrPdf(file,basi){if(!window.Tesseract)throw new Error("OCR gagal dimuat");
 const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;
 const w=await Tesseract.createWorker("ind"),hal=[];
-try{for(const n of new Set([1,2,3,doc.numPages].filter(x=>x<=doc.numPages))){if(basi())break;pesan("Membaca hasil scan, halaman "+n+"…");
+try{for(let n=1;n<=Math.min(doc.numPages,20);n++){if(basi())break;pesan(`Membaca hasil scan, halaman ${n} dari ${Math.min(doc.numPages,20)}…`+(doc.numPages>20?" (hanya 20 halaman pertama, tambahkan sisa NIM manual)":""));
 const pg=await doc.getPage(n),lebar=pg.getViewport({scale:1}).width,vp=pg.getViewport({scale:2000/lebar}),c=document.createElement("canvas");
 c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
-hal.push((await w.recognize(c)).data.text);if(polaSK(hal.join("\n")).tanggal)break}}
+hal.push((await w.recognize(c)).data.text);}}
 finally{await w.terminate()}
 return hal}
-let bacaKe=0;
+let bacaKe=0,membaca=false;
+const ambilNim=t=>[...new Set((t.match(/\b[0-9O]{7,12}\b/g)||[]).map(x=>x.replace(/O/g,"0")))];
+function cekNim(){const ta=fsk.elements.ta.value,list=ambilNim($("nim-sk").value),ada=[],baru=[],asing=[];
+list.forEach(n=>{const x=rows.filter(r=>String(r.nim)==n),r=x.find(r=>r.ta==ta)||x[0];if(!r)asing.push(n);else(r.ta==ta?ada:baru).push(n+" "+r.nama)});
+const blok=(j,a)=>a.length?`<p><b>${j} (${a.length})</b><br>${a.map(esc).join("<br>")}</p>`:"";
+$("cek-nim").innerHTML=blok("Status akan diubah",ada)+blok("Belum ada di TA ini, akan disalin dari TA lain",baru)+formBaru(asing)}
+$("nim-sk").oninput=cekNim;
+$("cek-nim").oninput=e=>{const x=e.target.dataset;if(x.nim)(baruData[x.nim]??={})[x.f]=e.target.value};
+const ROM=["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV"];
+const urutTA=t=>{const m=String(t).match(/(\d{4})\s*\/\s*\d{4}\D*(ganjil|genap)/i);return m?m[1]*2+(m[2].toLowerCase()=="genap"?1:0):null};
+function geserSemester(smt,dari,ke){const a=urutTA(dari),b=urutTA(ke),v=String(smt).trim(),r=ROM.indexOf(v.toUpperCase()),n=r>0?r:Number(v);
+if(a===null||b===null||!n||n+b-a<1)return smt;return r>0?ROM[n+b-a]||smt:String(n+b-a)}
+// 3) cadangan nilai lama (hanya id dan status) untuk membatalkan
+const kunci=(ta,id)=>"batal-sk|"+ta+"|"+id;
+const bacaCadangan=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const simpanCadangan=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){console.error(e)}};
+async function batalkan(k){const c=bacaCadangan(k);if(!c)return"";
+for(const r of c.ubah){const{error}=await sb.from("mahasiswa").update({st:r.st,sk:r.sk}).eq("id",r.id);if(error)return" Gagal mengembalikan status: "+error.message}
+if(c.tambah.length){const{error}=await sb.from("mahasiswa").delete().in("id",c.tambah);if(error)return" Gagal menghapus data salinan: "+error.message}
+simpanCadangan(k,null);await muat();return" Status mahasiswa dikembalikan."}
+// 2) isian untuk NIM yang belum terdaftar
+let baruData={};
+const lengkap=n=>["nama","p","s","k","ang"].every(f=>baruData[n]?.[f]?.trim());
+function formBaru(list){if(!list.length)return"";
+const prodi=[...new Set(rows.map(r=>String(r.p)))];
+const isian=(n,f,label)=>`<input data-nim="${n}" data-f="${f}" placeholder="${label}" value="${esc(baruData[n]?.[f]||"")}">`;
+const pilih=(n,f,label,o)=>`<select data-nim="${n}" data-f="${f}"><option value="">${label}</option>${o.map(([v,t])=>`<option value="${esc(v)}" ${baruData[n]?.[f]==v?"selected":""}>${esc(t)}</option>`).join("")}</select>`;
+return`<p><b>NIM belum terdaftar (${list.length})</b><br><small>Isi lengkap supaya ikut disimpan. Yang tidak lengkap dilewati.</small></p>`+list.map(n=>`<div><b>${n}</b> ${isian(n,"nama","Nama")}${pilih(n,"p","Prodi",prodi.map(x=>[x,x]))}${pilih(n,"s","Semester",ROM.slice(1).map(x=>[x,x]))}${pilih(n,"k","Kategori",Object.entries(KAT))}${isian(n,"ang","Angkatan (tahun)")}</div>`).join("")}
+// terapkan status sesuai kartu SK yang dipilih
+async function terapkan(o,list){if(!list.length)return"";
+const{data,error}=await sb.from("mahasiswa").select("*").in("nim",list);if(error)return" Status mahasiswa gagal dibaca: "+error.message;
+const st=ST_KODE(o.id),isi=st?{st}:{st:"A",sk:o.id},ubah=[],tambah=[],asing=[];
+const lama=[];
+list.forEach(n=>{const x=data.filter(r=>String(r.nim)==n),sama=x.filter(r=>r.ta==o.ta);
+if(sama.length){ubah.push(...sama.map(r=>r.id));lama.push(...sama.map(r=>({id:r.id,st:r.st,sk:r.sk})))}else if(x.length){const r=x.sort((a,b)=>String(b.ta).localeCompare(String(a.ta),"id",{numeric:true}))[0];
+tambah.push({...Object.fromEntries(["ang","nim","nama","p","s","k","st","jk","sk"].map(k=>[k,r[k]])),s:geserSemester(r.s,r.ta,o.ta),...isi,ta:o.ta})}
+else if(lengkap(n)){const b=baruData[n];tambah.push({nim:n,nama:b.nama.trim().replace(/[<>"]/g,""),p:b.p,s:b.s,k:b.k,ang:b.ang.trim().replace(/[<>"]/g,""),jk:"",sk:"",...isi,ta:o.ta})}else asing.push(n)});
+let n=0,ids=[];const galat=[];
+if(ubah.length){const{data:d,error:e}=await sb.from("mahasiswa").update(isi).in("id",ubah).select();if(e)galat.push(e.message);else n+=d.length}
+if(tambah.length){const{data:d,error:e}=await sb.from("mahasiswa").insert(tambah).select();if(e)galat.push(e.message);else{n+=d.length;ids=d.map(r=>r.id)}}
+if(n)simpanCadangan(kunci(o.ta,o.id),{ubah:galat.length&&!ids.length?[]:lama,tambah:ids});
+await muat();
+return` ${n} data mahasiswa diperbarui.`+(asing.length?` NIM tidak dikenal: ${asing.join(", ")}.`:"")+(galat.length?" Gagal sebagian: "+galat.join("; "):"")}
 async function bacaSK(){const n=++bacaKe,file=fsk.elements.pdf.files[0],id=fsk.elements.id.value;if(!file||!id)return;
 const K=["nomor","tanggal"],awal=K.map(k=>fsk.elements[k].value),basi=()=>n!==bacaKe||fsk.elements.pdf.files[0]!==file||fsk.elements.id.value!==id;
-pesan("Membaca PDF…");$("lihat-teks").hidden=true;
+membaca=true;$("stop-baca").hidden=false;$("nim-sk").value="";cekNim();pesan("Membaca PDF…");$("lihat-teks").hidden=true;
 try{let hal=await teksPdf(file);if(basi())return;
 const awalan=polaSK(hal.join("\n"));
 if(!awalan.nomor||!awalan.tanggal)hal=await ocrPdf(file,basi);
 const semua=hal.join("\n");if(basi())return;
 $("teks-sk").textContent=semua.trim()||"(tidak ada teks terbaca)";$("lihat-teks").hidden=false;
 if(semua.trim().length<50)return pesan("Hasil scan tidak terbaca. Isi nomor dan tanggal secara manual.");
+$("nim-sk").value=ambilNim(semua).join("\n");cekNim();
 const h=polaSK(semua);
 const singkat=v=>v.replace(new RegExp(BLN,"i"),b=>b.toLowerCase()=="agustus"?"Agu":b[0].toUpperCase()+b.slice(1,3).toLowerCase());
 if(K.some(k=>!h[k])&&sb){pesan("Meminta bantuan AI…");
-const teks=hal[0].slice(0,4000)+(hal.length>1?"\n...\n"+hal[hal.length-1].slice(-1900):"");
+const teks=hal[0].slice(0,4000)+(hal.length>1?"\n...\n"+(hal.find((x,i)=>i&&/Ditetapkan/i.test(x))||hal[hal.length-1]).slice(-1900):"");
 const{data,error}=await sb.functions.invoke("baca-sk",{body:{teks}});
 if(error)console.error(error);else K.forEach(k=>{if(!h[k]&&typeof data?.[k]=="string")h[k]=data[k]})}
 if(basi())return;const kosong=[];
@@ -361,7 +405,8 @@ K.forEach((k,i)=>{const v=(k=="tanggal"?singkat(h[k]||""):h[k]||"").replace(/[<>
 const m=semua.match(/semester\s+(ganjil|genap)[\s\S]{0,25}?(20\d\d)\s*\/\s*(20\d\d)/i),pilih=fsk.elements.ta.value;
 if(m&&!(pilih.includes(m[2]+"/"+m[3])&&pilih.toLowerCase().includes(m[1].toLowerCase())))return pesan(`PERHATIAN: SK ini menyebut semester ${m[1]} ${m[2]}/${m[3]}, tetapi TA yang dipilih ${pilih}. Ganti TA sebelum menyimpan.`);
 pesan(kosong.length?"Belum terbaca: "+kosong.join(", ")+". Lengkapi manual lalu klik Simpan SK.":"Terisi otomatis. Periksa dulu, lalu klik Simpan SK.")}
-catch(e){console.error(e);if(!basi())pesan("PDF tidak bisa dibaca. Isi manual.")}}
+catch(e){console.error(e);if(!basi())pesan("PDF tidak bisa dibaca. Isi manual.")}
+finally{if(n===bacaKe){membaca=false;$("stop-baca").hidden=true}}}
 const kartuDari=e=>e.target.closest("[data-sk-id]"),sorot=x=>$("psk").querySelectorAll("[data-sk-id]").forEach(c=>c.classList.toggle("seret",c==x));
 $("psk").addEventListener("click",e=>{const c=kartuDari(e);if(!c)return;const id=c.dataset.skId;if(id==fsk.elements.id.value&&fsk.elements.pdf.files.length)return;fsk.elements.pdf.value="";pilihSK(id)});
 $("psk").addEventListener("dragover",e=>{e.preventDefault();sorot(kartuDari(e))});
@@ -381,24 +426,38 @@ try{const{data,error}=await sb.from("sk_dokumen").delete().eq("id",asli(id)).eq(
 if(error)return pesan("Gagal menghapus: "+error.message);
 if(!data.length)return pesan("SK tidak terhapus. Cek policy DELETE tabel sk_dokumen di Supabase.");
 let sisa="";if(!SK.some(x=>x!==lama&&x[4]==lama[4])){const{data:f,error:e}=await sb.storage.from(BUCKET).remove([asli(lama[4]).replace(/_/g," ")+".pdf"]);if(e||!f.length)sisa=" Tetapi file PDF masih ada di storage, cek policy DELETE bucket sk."}
+const k=kunci(ta,id);if(bacaCadangan(k)&&confirm("Kembalikan juga status mahasiswa ke kondisi sebelum SK ini disimpan?"))sisa+=await batalkan(k);
 fsk.reset();await muatSK();pesan("SK dihapus."+sisa)}
 finally{tombol.disabled=false}};
+$("batal-status").onclick=async()=>{const k=kunci(fsk.elements.ta.value,fsk.elements.id.value);
+if(!confirm("Kembalikan status mahasiswa ke kondisi sebelum SK ini disimpan?"))return;const h=await batalkan(k);isiKartu();pesan(h.trim())};
+// 4) progres dan tombol henti
+$("stop-baca").onclick=()=>{bacaKe++;membaca=false;$("stop-baca").hidden=true;pesan("Pembacaan dihentikan. Isi manual.")};
 fsk.onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(["ta","id","judul","nomor","tanggal"].map(k=>[k,fsk.elements[k].value.trim()])),pdf=fsk.pdf.files[0];
 if(!o.id)return pesan("Pilih kartu kategori SK dulu.");
+if(membaca)return pesan("PDF masih dibaca, tunggu sebentar.");
+const daftar=ambilNim($("nim-sk").value);
+if(daftar.length&&!confirm(`Status ${daftar.length} NIM di TA ${o.ta} akan disesuaikan dengan kartu SK ini. Lanjutkan?`))return;
 if(!aman(o))return pesan('Jangan pakai tanda < > atau ".');
 const lama=SK.find(x=>x[5]==o.ta&&x[0]==o.id);if(!pdf&&!lama)return pesan("Pilih file PDF untuk SK baru.");
 if(lama&&!confirm("SK ini sudah ada. Ganti?"))return;
 o.file=lama?lama[4]:`SK_${o.ta}_${o.id}`.replace(/[^A-Za-z0-9]+/g,"_");pesan("Menyimpan…");
 if(pdf){const{error}=await sb.storage.from(BUCKET).upload(o.file.replace(/_/g," ")+".pdf",pdf,{upsert:true,contentType:"application/pdf"});if(error)return pesan("Unggah gagal: "+error.message)}
-const{error}=await sb.from("sk_dokumen").upsert(o);if(error)return pesan("Gagal menyimpan: "+error.message);fsk.reset();await muatSK();pesan("SK tersimpan.")};
+const{error}=await sb.from("sk_dokumen").upsert(o);if(error)return pesan("Gagal menyimpan: "+error.message);if(daftar.length&&bacaCadangan(kunci(o.ta,o.id))){const g=await batalkan(kunci(o.ta,o.id));if(g.includes("Gagal"))return pesan("SK tersimpan, tetapi status belum diubah."+g)}
+const hasilMhs=await terapkan(o,daftar);baruData={};fsk.reset();$("cek-nim").innerHTML="";await muatSK();pesan("SK tersimpan."+hasilMhs)};
 let n=0;
 async function cari(){const q=$("acari").value.replace(/[,()%*"\\]/g,"").trim(),ke=++n;if(q.length<3)return $("ahasil").innerHTML=q?"<p>Ketik minimal 3 huruf atau angka.</p>":"";
 $("ahasil").innerHTML="<p>Mencari…</p>";
 const{data,error}=await sb.from("mahasiswa").select("*").or(`nim.ilike.%${q}%,nama.ilike.%${q}%`).limit(20);if(ke!==n)return;if(error)return $("ahasil").innerHTML=`<p>Pencarian gagal: ${esc(error.message)}</p>`;hasil=data;
-$("ahasil").innerHTML=data.map((r,i)=>`<p><button type="button" data-i="${i}">Edit</button> ${esc(r.nim)}, ${esc(r.nama)}, TA ${esc(r.ta)}</p>`).join("")||"<p>Tidak ditemukan.</p>"}
+$("ahasil").innerHTML=data.length?`<div class="wrap"><table><thead><tr><th>NIM</th><th>Nama</th><th>Prodi</th><th>Semester</th><th>Status</th><th>TA</th><th>Aksi</th></tr></thead><tbody>${data.map((r,i)=>`<tr><td>${esc(r.nim)}</td><td>${esc(r.nama)}</td><td>${esc(r.p)}</td><td>${esc(r.s)}</td><td>${esc(ST[r.st]||r.st)}</td><td>${esc(r.ta)}</td><td style="white-space:nowrap"><button type="button" data-i="${i}" title="Ubah" aria-label="Ubah ${esc(r.nim)}">✏️</button> <button type="button" data-hapus="${i}" title="Hapus" aria-label="Hapus ${esc(r.nim)}">🗑️</button></td></tr>`).join("")}</tbody></table></div>`:"<p>Tidak ditemukan.</p>"}
 $("acari").oninput=cari;$("fcari").onsubmit=e=>{e.preventDefault();cari()};
 const mode=()=>$("asimpan").textContent=fm.rid.value?"Update data":"Tambah data";
-$("ahasil").onclick=e=>{const b=e.target.closest("[data-i]");if(!b)return;const r=hasil[b.dataset.i];fm.rid.value=r.id;F.forEach(k=>fm.elements[k].value=r[k]??"");mode();fm.scrollIntoView()};
+$("ahasil").onclick=async e=>{const h=e.target.closest("[data-hapus]");
+if(h){const r=hasil[h.dataset.hapus];if(!confirm(`Hapus data ${r.nama} (${r.nim}), TA ${r.ta}? Tidak bisa dikembalikan.`))return;
+h.disabled=true;const{data,error}=await sb.from("mahasiswa").delete().eq("id",r.id).select();
+if(!error&&data.length&&fm.rid.value==r.id)fm.reset();
+await selesai(error||(!data.length&&{message:"tidak ada baris yang terhapus."}),"Data dihapus.");h.disabled=false;return}
+const b=e.target.closest("[data-i]");if(!b)return;const r=hasil[b.dataset.i];fm.rid.value=r.id;F.forEach(k=>fm.elements[k].value=r[k]??"");mode();fm.scrollIntoView()};
 fm.onreset=()=>{fm.rid.value="";mode()};
 const selesai=async(error,t)=>{if(error)return pesan("Gagal: "+error.message);fm.reset();await cari();await muat();pesan(t)};
 fm.onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(F.map(k=>[k,fm.elements[k].value.trim()])),id=fm.rid.value;if(!aman(o))return pesan('Jangan pakai tanda < > atau ".');
