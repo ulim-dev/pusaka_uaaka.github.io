@@ -59,7 +59,7 @@ dialog#login{margin:auto;height:fit-content;max-height:92vh;overflow:auto;width:
 #lf button[type=submit]:hover{filter:brightness(1.07)}
 #lc{font:inherit;border:0;background:none;color:var(--mut);padding:8px;cursor:pointer}
 #lf{display:flex;flex-direction:column;gap:10px}#lf h2{margin:0}#lf input{width:100%}#lmsg{min-height:1.2em}
-#list.kunci{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#list.kunci,#bea.kunci{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .multi{position:relative}
 .multi summary{cursor:pointer;list-style:none;padding:8px 12px;border:1px solid #8886;border-radius:8px;background:var(--card);max-width:260px}
 .multi summary::after{content:" ▾"}
@@ -264,9 +264,9 @@ $("tren").innerHTML=`<h2>Perbandingan per tahun akademik</h2><small>Klik status 
 }
 $("tren").onclick=e=>{const b=e.target.closest("button[data-k]");if(!b)return;const k=b.dataset.k;sembunyi.has(k)?sembunyi.delete(k):sembunyi.add(k);tren();$("tren").querySelector(`[data-k="${k}"]`).focus()};
 function beasiswa(){
-const T=$("t").value,d=T?rows.filter(r=>"TA "+r.ta==T&&r.k=="K"):[];
-const baris=(nama,x)=>`<tr><th>${nama}</th>${Object.keys(ST).map(v=>`<td>${x.filter(r=>r.st==v).length}</td>`).join("")}<td><b>${x.length}</b></td></tr>`;
-$("bea").innerHTML=`<h2>Beasiswa KIP/KIP-K ${T}</h2>`+(!T?"<small>Pilih TA untuk melihat penerima beasiswa.</small>":!d.length?"<small>Belum ada data penerima untuk periode ini.</small>":`<p>${d.length} mahasiswa penerima.</p><div class="wrap"><table><thead><tr><th>Prodi</th>${Object.values(ST).map(v=>`<th>${v}</th>`).join("")}<th>Jumlah</th></tr></thead><tbody>${[...new Set(d.map(r=>r.p))].map(p=>baris(p,d.filter(r=>r.p==p))).join("")}${baris("Jumlah",d)}</tbody></table></div>`)}
+const T=$("t").value,d=(T?rows.filter(r=>"TA "+r.ta==T&&r.k=="K"):[]).sort((a,b)=>String(a.p).localeCompare(String(b.p))||String(a.nama).localeCompare(String(b.nama)));
+$("bea").classList.toggle("kunci",!user);
+$("bea").innerHTML=`<h2>Penerima beasiswa KIP/KIP-K ${T}</h2>`+(!T?"<small>Pilih TA untuk melihat penerima beasiswa.</small>":!d.length?"<small>Belum ada data penerima untuk periode ini.</small>":`<p>${d.length} mahasiswa penerima.</p><div class="wrap"><table><thead><tr><th>No</th><th>NIM</th><th>Nama</th><th>Prodi</th><th>Semester</th><th>Status</th></tr></thead><tbody>${d.map((r,i)=>`<tr><td>${i+1}</td><td>${r.nim}</td><td>${r.nama}</td><td>${r.p}</td><td>${r.s}</td><td>${ST[r.st]}</td></tr>`).join("")}</tbody></table></div>`)}
 // kartu beranda: 4 sejajar di layar lebar, 2x2 di HP
 const sempit=matchMedia("(max-width:560px)");
 function susunKartu(){const s=document.querySelector("#v-beranda svg"),m=sempit.matches;s.setAttribute("viewBox",m?"0 0 410 445":"0 0 840 230");[...s.children].forEach((c,i)=>c.setAttribute("transform",`translate(${m?10+i%2*200:10+i*210} ${m?15+(i>>1)*215:15})`))}
@@ -307,7 +307,7 @@ $("sk").onclick=e=>{const b=e.target.closest("button");if(b){sk=sk==b.dataset.sk
 $("reset").onclick=()=>{status=null;sk="";["q","t"].forEach(id=>$(id).value="");kosongkan();draw()};
 $("csv").onclick=()=>{if(!user)return;const t=[["TA","NIM","Nama","Prodi","Semester","Kategori","Status"],...shown.map(r=>[r.ta,r.nim,r.nama,r.p,r.s,KAT[r.k],ST[r.st]])].map(a=>a.map(v=>`"${v}"`).join(",")).join("\n");
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download="status_mahasiswa.csv";a.click()};
-["copy","cut","contextmenu","dragstart"].forEach(ev=>document.addEventListener(ev,e=>{if(user)return;const l=$("list"),g=getSelection();if(l.contains(e.target)||((ev=="copy"||ev=="cut")&&g.rangeCount&&!g.isCollapsed&&g.containsNode(l,true)))e.preventDefault()}));
+["copy","cut","contextmenu","dragstart"].forEach(ev=>document.addEventListener(ev,e=>{if(user)return;const g=getSelection();if(["list","bea"].some(id=>{const l=$(id);return l.contains(e.target)||((ev=="copy"||ev=="cut")&&g.rangeCount&&!g.isCollapsed&&g.containsNode(l,true))}))e.preventDefault()}));
 const setUser=u=>{if((u?u.id:null)===(user?user.id:null))return;user=u;if(!u&&$("doc").open)$("doc").close();$("csv").hidden=!u;$("list").classList.toggle("kunci",!u);$("auth").textContent=u?"Keluar":"Masuk";$("auth").title=u?u.email:"";$("info").dataset.id="";rows.length=0;draw();setTimeout(muat)};
 if(sb){sb.auth.getSession().then(({data})=>setUser(data.session?data.session.user:null));sb.auth.onAuthStateChange((_e,ses)=>setUser(ses?ses.user:null))}
 $("auth").onclick=()=>{$("drawer").close();user?sb.auth.signOut():askLogin("")};
