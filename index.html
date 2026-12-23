@@ -191,7 +191,7 @@ const d=$("doc"),fr=d.querySelector("iframe");fr.removeAttribute("src");$("dmsg"
 try{const u=await pdfUrl(f);if(n===bukaKe&&d.open){fr.src=u;$("dmsg").textContent=""}}catch(e){if(n===bukaKe)$("dmsg").textContent="Dokumen tidak bisa dibuka ("+(e.message||"error")+")"}}
 let bukaKe=0;let status=null,sk="",shown=[],user=null;
 // SK non aktif & DO disaring menurut status
-const inSK=(r,id)=>id=="na"?r.st=="N":id=="cuti"?r.st=="C":id=="do"?r.st=="D":r.sk==id;
+const inSK=(r,id)=>id=="na"?r.st=="N":id=="cuti"?r.st=="C":id=="do"?r.st=="D":id=="ukom"?r.st=="U":r.sk==id;
 const MULTI=["a","p","s","k","fs"];
 function dipilih(id){return [...$(id).querySelectorAll("input:checked")].map(i=>i.value)}
 const cocok=(id,v)=>{const x=dipilih(id);return !x.length||x.includes(v)};
@@ -250,7 +250,7 @@ const jk=data.reduce((c,r)=>{const x=String(r.jk??"").trim().toUpperCase()[0];c[
 const pie=()=>{let a=0;const d=[["Laki-laki","#2f6fdb"],["Perempuan","#e85d9b"],["Belum diisi","#b8bccb"]].map(([t,w],i)=>({t,w,n:jk[i],a,b:a+=jk[i]/data.length*100})).filter((x,i)=>i<2||x.n);return `<h2>Menurut jenis kelamin</h2><div class="pie"><div role="img" aria-label="Diagram lingkaran jenis kelamin" style="background:conic-gradient(${d.map(x=>`${x.w} ${x.a}% ${x.b}%`).join(",")})"></div><ul>${d.map(x=>`<li><i style="background:${x.w}"></i>${x.t}: <b>${x.n}</b> (${(x.n/data.length*100).toLocaleString("id",{maximumFractionDigits:1})}%)</li>`).join("")}</ul></div>`};
 $("grafik").innerHTML=!T?"<h2>Statistik</h2><small>Pilih TA untuk melihat statistik.</small>":!data.length?`<h2>Statistik</h2><small>${base.length?"Tidak ada yang cocok. Ubah atau hapus filter.":"Belum ada data untuk periode ini."}</small>`:`<p>${data.length} dari ${base.length} mahasiswa, ${T}.</p>`+pie()+grup("Menurut status",r=>ST[r.st],Object.values(ST))+grup("Menurut prodi",r=>r.p,null,warnaProdi)+grup("Menurut angkatan",r=>r.ang)+grup("Menurut semester",r=>r.s)+grup("Menurut kategori",r=>KAT[r.k]);
 $("stats").innerHTML=!T?"<small>Pilih TA terlebih dahulu untuk melihat angka dan SK.</small>":[["","Seluruh data"],...Object.entries(ST)].map(([v,t])=>`<button class="st" data-st="${v}" aria-pressed="${status==v}"><b>${base.filter(r=>!v||r.st==v).length}</b>${t}</button>`).join("");
-$("sk").innerHTML=SK.filter(([id,,,,,ta])=>"TA "+ta==T&&status!==null&&base.some(r=>inSK(r,id))&&(status==""||(status=="A"?base.some(r=>r.sk==id&&r.st=="A"):id=={C:"cuti",N:"na",D:"do",U:"ukom"}[status]))).map(([id,t,no,tg,f])=>`<div><button data-sk="${id}" aria-pressed="${sk==id}">${t}<small>No. ${no}, ${tg}. ${base.filter(r=>inSK(r,id)).length} nama</small></button><a class="doc" href="#" data-pdf="${f}">Lihat dokumen ↗</a></div>`).join("");
+$("sk").innerHTML=SK.filter(([id,,,,,ta])=>"TA "+ta==T&&status!==null&&(status==""||(status=="A"?!["cuti","na","do","ukom"].includes(id):id=={C:"cuti",N:"na",D:"do",U:"ukom"}[status]))).map(([id,t,no,tg,f])=>`<div><button data-sk="${id}" aria-pressed="${sk==id}">${t}<small>No. ${no}, ${tg}. ${base.filter(r=>inSK(r,id)).length} nama</small></button><a class="doc" href="#" data-pdf="${f}">Lihat dokumen ↗</a></div>`).join("");
 if($("info").dataset.id!==sk){$("info").dataset.id=sk;const c=SK.find(x=>x[0]==sk&&"TA "+x[5]==T);
 if(!c)$("info").innerHTML="";
 else if(!user)$("info").innerHTML=`<p><small>Dokumen SK hanya bisa dilihat setelah masuk.</small><a class="doc" href="#" data-login>Masuk ↗</a></p>`;
