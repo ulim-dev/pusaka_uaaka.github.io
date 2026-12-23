@@ -169,6 +169,7 @@ dialog#login{margin:auto;height:fit-content;max-height:92vh;overflow:auto;width:
 </main>
 <footer>Developed by <a class="doc" href="https://ulim-dev.github.io/Profile.github.io/" target="_blank" rel="noopener">ulim.dev ↗</a></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 let SK=[]; // diisi dari tabel sk_dokumen: [id,judul,nomor,tanggal,file,ta]
 const D3="DIII Kebidanan",MK="DIV MIK",FA="S1 Farmasi",KB="S1 Kebidanan",PB="Profesi Bidan";
@@ -315,15 +316,42 @@ function pilihSK(id){fsk.elements.id.value=id;const lama=SK.find(x=>x[0]==id&&x[
 fsk.elements.judul.value=id?lama?asli(lama[1]):"Mahasiswa "+(JENIS[id]||ST[ST_KODE(id)]||id):"";
 ["nomor","tanggal"].forEach((k,i)=>fsk.elements[k].value=lama?asli(lama[2+i]):"");isiKartu();
 pesan(!id?"":lama?"Kategori ini sudah punya SK. Menyimpan akan menggantinya.":"Lengkapi nomor dan tanggal, lalu klik Simpan SK.")}
+// ===== Baca nomor, judul, tanggal dari PDF SK =====
+const BLN="Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember";
+function polaSK(t){const ambil=r=>(t.match(r)?.[1]||"").replace(/\s+/g," ").trim();
+return{nomor:ambil(/\bNOMOR\s*:?[ \t]*([^\n]*\d[^\n]*)/i),
+judul:ambil(/\bTENTANG\b\s*([\s\S]{5,300}?)\s*(?=\n\s*(?:DENGAN RAHMAT|BISMILLAH|REKTOR|DIREKTUR|KETUA|DEKAN|Menimbang))/i),
+tanggal:ambil(new RegExp("(?:Ditetapkan|Pada\\s+tanggal)[\\s\\S]{0,80}?(\\d{1,2}\\s+(?:"+BLN+")\\s+\\d{4})","i"))}}
+async function teksPdf(file){if(!window.pdfjsLib)throw new Error("pembaca PDF gagal dimuat");
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise,hal=[];
+for(const n of new Set([1,doc.numPages])){const c=await(await doc.getPage(n)).getTextContent();
+hal.push(c.items.map(i=>i.str+(i.hasEOL?"\n":"")).join(""))}
+return hal}
+let bacaKe=0;
+async function bacaSK(){const n=++bacaKe,file=fsk.elements.pdf.files[0],id=fsk.elements.id.value;if(!file||!id)return;
+const K=["nomor","judul","tanggal"],awal=K.map(k=>fsk.elements[k].value),basi=()=>n!==bacaKe||fsk.elements.pdf.files[0]!==file||fsk.elements.id.value!==id;
+pesan("Membaca PDF…");
+try{const hal=await teksPdf(file),semua=hal.join("\n");if(basi())return;
+if(semua.trim().length<50)return pesan("PDF ini tampaknya hasil scan (tidak ada teks). Isi nomor dan tanggal secara manual.");
+const h=polaSK(semua);
+if(K.some(k=>!h[k])&&sb){pesan("Meminta bantuan AI…");
+const teks=hal[0].slice(0,4000)+(hal[1]?"\n...\n"+hal[1].slice(-1900):"");
+const{data,error}=await sb.functions.invoke("baca-sk",{body:{teks}});
+if(error)console.error(error);else K.forEach(k=>{if(!h[k]&&typeof data?.[k]=="string")h[k]=data[k]})}
+if(basi())return;const kosong=[];
+K.forEach((k,i)=>{const v=(h[k]||"").replace(/[<>]/g,"").replace(/"/g,"'").trim();if(!v)kosong.push(k);else if(fsk.elements[k].value===awal[i])fsk.elements[k].value=v});
+pesan(kosong.length?"Belum terbaca: "+kosong.join(", ")+". Lengkapi manual lalu klik Simpan SK.":"Terisi otomatis. Periksa dulu, lalu klik Simpan SK.")}
+catch(e){console.error(e);if(!basi())pesan("PDF tidak bisa dibaca. Isi manual.")}}
 const kartuDari=e=>e.target.closest("[data-sk-id]"),sorot=x=>$("psk").querySelectorAll("[data-sk-id]").forEach(c=>c.classList.toggle("seret",c==x));
-$("psk").addEventListener("click",e=>{const c=kartuDari(e);if(!c)return;const id=c.dataset.skId;if(id!=fsk.elements.id.value)fsk.elements.pdf.value="";pilihSK(id)});
+$("psk").addEventListener("click",e=>{const c=kartuDari(e);if(!c)return;const id=c.dataset.skId;if(id==fsk.elements.id.value&&fsk.elements.pdf.files.length)return;fsk.elements.pdf.value="";pilihSK(id)});
 $("psk").addEventListener("dragover",e=>{e.preventDefault();sorot(kartuDari(e))});
 $("psk").addEventListener("dragleave",e=>{if(!$("psk").contains(e.relatedTarget))sorot()});
 $("psk").addEventListener("drop",e=>{e.preventDefault();sorot();const c=kartuDari(e),f=e.dataTransfer.files;
 if(!c)return pesan("Taruh file tepat di salah satu kartu.");if(f.length!==1||!/\.pdf$/i.test(f[0].name))return pesan("Taruh satu file PDF saja.");
-fsk.elements.pdf.files=f;pilihSK(c.dataset.skId)});
-fsk.elements.pdf.onchange=isiKartu;
-fsk.elements.ta.onchange=()=>pilihSK(fsk.elements.id.value);
+fsk.elements.pdf.files=f;pilihSK(c.dataset.skId);bacaSK()});
+fsk.elements.pdf.onchange=()=>{isiKartu();bacaSK()};
+fsk.elements.ta.onchange=()=>{pilihSK(fsk.elements.id.value);bacaSK()};
 fsk.onreset=()=>{fsk.elements.id.value="";setTimeout(isiKartu)};
 window.isiKartuSK=()=>isiKartu();
 if(sb){muatSK();muatTA();sb.auth.onAuthStateChange(()=>setTimeout(cek))}
