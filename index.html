@@ -353,6 +353,11 @@ finally{await w.terminate()}
 return hal}
 let bacaKe=0,membaca=false;
 const ambilNim=t=>[...new Set((t.match(/\b[0-9O]{7,12}\b/g)||[]).map(x=>x.replace(/O/g,"0")))];
+// cadangan bila angka salah baca: cari nama mahasiswa yang sudah terdaftar di dalam teks SK
+const huruf=t=>" "+String(t).toLowerCase().replace(/[^a-z]+/g," ").trim()+" ";
+function nimDariNama(teks){const t=huruf(teks),peta=new Map();
+rows.forEach(r=>{const n=huruf(r.nama);if(n.length>=12&&t.includes(n))(peta.get(n)??peta.set(n,new Set()).get(n)).add(String(r.nim))});
+return[...peta.values()].filter(x=>x.size===1).map(x=>[...x][0])}
 function cekNim(){const ta=fsk.elements.ta.value,list=ambilNim($("nim-sk").value),ada=[],baru=[],asing=[];
 list.forEach(n=>{const x=rows.filter(r=>String(r.nim)==n),r=x.find(r=>r.ta==ta)||x[0];if(!r)asing.push(n);else(r.ta==ta?ada:baru).push(n+" "+r.nama)});
 const blok=(j,a)=>a.length?`<p><b>${j} (${a.length})</b><br>${a.map(esc).join("<br>")}</p>`:"";
@@ -396,15 +401,20 @@ await muat();
 return` ${n} data mahasiswa diperbarui.`+(asing.length?` NIM tidak dikenal: ${asing.join(", ")}.`:"")+(galat.length?" Gagal sebagian: "+galat.join("; "):"")}
 async function bacaSK(){const n=++bacaKe,file=fsk.elements.pdf.files[0],id=fsk.elements.id.value;if(!file||!id)return;
 const K=["nomor","tanggal"],awal=K.map(k=>fsk.elements[k].value),basi=()=>n!==bacaKe||fsk.elements.pdf.files[0]!==file||fsk.elements.id.value!==id;
-membaca=true;$("stop-baca").hidden=false;$("nim-sk").value="";cekNim();pesan("Membaca PDF…");$("lihat-teks").hidden=true;
+membaca=true;$("stop-baca").hidden=false;$("nim-sk").value="";cekNim();pesan("Membaca PDF… (versi 4)");$("lihat-teks").hidden=true;
 try{let hal=await teksPdf(file);if(basi())return;
 const awalan=polaSK(hal.join("\n"));
 if(!awalan.nomor||!awalan.tanggal)hal=await ocrPdf(file,basi);
 const semua=hal.join("\n");if(basi())return;
 $("teks-sk").textContent=semua.trim()||"(tidak ada teks terbaca)";$("lihat-teks").hidden=false;
 if(semua.trim().length<50)return pesan("Hasil scan tidak terbaca. Isi nomor dan tanggal secara manual.");
-$("nim-sk").value=ambilNim(semua).join("\n");cekNim();
-const h=polaSK(semua);h.nomor=h.nomor.replace(/^[^A-Za-z0-9]+/,"");
+const dikenal=new Set(rows.map(r=>String(r.nim))),angka=ambilNim(semua),nama=nimDariNama(semua);
+// NIM yang tidak dikenal hanya disertakan bila namanya tidak menutupinya
+const ragu=angka.filter(x=>!dikenal.has(x));
+$("nim-sk").value=[...new Set([...angka.filter(x=>dikenal.has(x)),...nama,...ragu])].join("\n");cekNim();
+const h=polaSK(semua);
+// stempel sering menimpa kata "Ditetapkan": pakai tanggal terakhir yang didahului koma
+if(!h.tanggal)h.tanggal=[...semua.matchAll(new RegExp(",\\s*(\\d{1,2}\\s+(?:"+BLN+")\\s+\\d{4})","gi"))].pop()?.[1]||"";h.nomor=h.nomor.replace(/^[^A-Za-z0-9]+/,"");
 const singkat=v=>v.replace(new RegExp(BLN,"i"),b=>b.toLowerCase()=="agustus"?"Agu":b[0].toUpperCase()+b.slice(1,3).toLowerCase());
 if(K.some(k=>!h[k])&&sb){pesan("Meminta bantuan AI…");
 const teks=hal[0].slice(0,4000)+(hal.length>1?"\n...\n"+(hal.find((x,i)=>i&&/Ditetapkan/i.test(x))||hal[hal.length-1]).slice(-1900):"");
