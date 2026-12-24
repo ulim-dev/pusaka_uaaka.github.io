@@ -340,7 +340,7 @@ const{data,error}=await sb.from("prestasi").delete().eq("id",x.id).select();
 if(error||!data.length)return notif("Gagal menghapus prestasi.");const sisa=await buang(x.file);await muatPrestasi();notif("Prestasi dihapus."+sisa)};
 // ===== SK beasiswa/prestasi dan sertifikat =====
 let DOK=[];
-async function muatDok(){if(!sb)return;const{data,error}=await sb.from("dokumen_bp").select("*");
+async function muatDok(){if(!sb)return;if($("adm-link").hidden){DOK=[];return dokumen()}const{data,error}=await sb.from("dokumen_bp").select("*");
 if(error){console.error(error);if(!$("adm-link").hidden)notif("Data SK beasiswa/prestasi gagal dimuat ("+error.message+")");return}DOK=data||[];dokumen()}
 function dokumen(){const T=$("t").value,admin=!$("adm-link").hidden;$("dokbp").hidden=!admin;$("fdok").hidden=!admin||!T;
 $("dokbp").innerHTML=`<h2>Surat Keputusan ${T}</h2><div class="dok-grid">`+["SK Beasiswa","SK Prestasi"].map(j=>{const d=DOK.filter(x=>x.jenis==j&&"TA "+x.ta==T);
@@ -445,7 +445,7 @@ const esc=v=>String(v??"").replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`),pesan=t
 const aman=o=>!Object.values(o).some(v=>/[<>"]/.test(v));
 async function muatSK(){if(!sb)return;const{data,error}=await sb.from("sk_dokumen").select("*");if(error)return console.error(error);
 SK=data.map(x=>[x.id,x.judul,x.nomor,x.tanggal,x.file,x.ta].map(esc));$("kode").innerHTML=[...new Set(SK.map(x=>x[0]))].map(k=>`<option>${k}</option>`).join("");isiTA();isiKartu();draw()}
-async function cek(){const{data}=await sb.rpc("is_admin"),ok=data===true;$("adm").hidden=$("adm-link").hidden=!ok;$("amsg").textContent=ok?"":"Masuk dengan akun admin.";dokumen();prestasi();if(ok){muatTA();cari()}if(!ok){fm.reset();fm.rid.value="";$("ahasil").innerHTML=""}}
+async function cek(){const{data}=await sb.rpc("is_admin"),ok=data===true;$("adm").hidden=$("adm-link").hidden=!ok;muatDok();$("amsg").textContent=ok?"":"Masuk dengan akun admin.";dokumen();prestasi();if(ok){muatTA();cari()}if(!ok){fm.reset();fm.rid.value="";$("ahasil").innerHTML=""}}
 const tambahan=new Set();
 const daftarTA=()=>[...new Set([...rows.map(r=>String(r.ta)),...SK.map(x=>x[5]),...tambahan])].sort((a,b)=>b.localeCompare(a,"id",{numeric:true}));
 window.isiTA=()=>([fsk,fm].forEach(f=>{const x=f.elements.ta,lama=x.value;x.innerHTML=daftarTA().map(t=>`<option>${esc(t)}</option>`).join("");if(lama)x.value=lama}),isiDaftar());
