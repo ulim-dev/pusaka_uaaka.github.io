@@ -339,7 +339,7 @@ for(const[k,label]of Object.entries(LABEL)){const x=el[k],bebas=!x.value||(!ubah
 if(h[k]&&bebas){x.value=h[k];isiOtomatis[k]=x.value}else if(!h[k]&&bebas)kosong.push(label)}
 const ganda=!el.nim.value&&h.nimCocok.length>1?" Ada beberapa nama cocok, NIM: "+h.nimCocok.join(", ")+".":"";
 notif(kosong.length?"Belum terbaca: "+kosong.join(", ")+". Lengkapi manual."+ganda:"Terisi otomatis. Periksa dulu sebelum menyimpan.")}
-catch(e){console.error(e);if(!basi())notif("Sertifikat gagal dibaca. Isi manual.")}};
+catch(e){console.error(e);if(!basi())notif("Sertifikat gagal dibaca: "+String(e?.message||e).slice(0,120)+". Isi manual.")}};
 const periksa=f=>{if(!f)return true;if(!jenisBerkas[f.type]||f.size>5*1024*1024){notif("Sertifikat harus PDF, JPG, atau PNG, maksimal 5 MB.");return false}return true};
 input.onchange=()=>{if(!periksa(input.files[0]))input.value="";tulisSert()};
 z.ondragover=e=>{e.preventDefault();z.classList.add("lewat")};
@@ -547,7 +547,7 @@ cocok=ada.filter(x=>!ada.some(y=>huruf(y.nama).length>huruf(x.nama).length&&huru
 o.nimCocok=[...new Set(cocok.map(x=>String(x.nim)))];if(o.nimCocok.length==1)o.nim=o.nimCocok[0];
 return o};
 window.bacaSertifikat=async(file,mhs,basi)=>{let t="";
-if(file.type=="application/pdf"){t=(await teksPdf(file)).join("\n");if(!namaLomba(t))t=(await ocrPdf(file,basi)).join("\n")}
+if(file.type=="application/pdf"){t=(await teksPdf(file)).join("\n");if(!namaLomba(t))try{t+="\n"+(await ocrPdf(file,basi)).join("\n")}catch(e){if(!t.trim())throw e;console.error(e)}}
 else{if(!window.Tesseract)throw new Error("OCR gagal dimuat");const w=await Tesseract.createWorker("ind");try{t=(await w.recognize(file)).data.text}finally{await w.terminate()}}
 return dataSertifikat(t,mhs)};
 const ambilNim=t=>[...new Set((t.match(/\b[0-9O]{7,12}\b/g)||[]).map(x=>x.replace(/O/g,"0")))];
