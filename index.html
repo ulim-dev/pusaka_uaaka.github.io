@@ -326,20 +326,27 @@ const q=sb.from("prestasi"),{data,error}=await(id?q.update(o).eq("id",id):q.inse
 if(error||!data.length){await buang(o.file);return notif("Gagal menyimpan prestasi: "+(error?error.message:"tidak ada baris yang berubah."))}
 const sisa=file?await buang(lama):"";f.reset();await muatPrestasi();notif("Prestasi tersimpan."+sisa)};
 $("fpres").onreset=()=>{$("fpres").elements.id.value="";setTimeout(tulisSert)};
+var isiOtomatis={};
 {const z=$("zona-sert"),input=z.querySelector("input"),awal=$("nama-sert").textContent;
-let ke=0,otomatis="";
-var tulisSert=async()=>{const file=input.files[0],n=++ke,isian=$("fpres").elements.kegiatan;$("nama-sert").textContent=file?.name||awal;
-if(isian.value&&isian.value==otomatis)isian.value="";
-if(!file||isian.value)return;const basi=()=>n!==ke||input.files[0]!==file;notif("Membaca sertifikat…");
-try{const nama=await window.bacaSertifikat(file,basi);if(basi()||isian.value)return;if(nama){isian.value=otomatis=nama;notif("Nama lomba terisi otomatis. Periksa dulu sebelum menyimpan.")}else notif("Nama lomba tidak terbaca. Isi manual.")}
-catch(e){console.error(e);if(!basi())notif("Sertifikat gagal dibaca. Isi nama lomba manual.")}};
+let ke=0;
+const BAWAAN={tingkat:"Nasional",jenis:"Akademik"},LABEL={nim:"NIM",kegiatan:"nama lomba",capaian:"capaian",tingkat:"tingkat",jenis:"jenis",tanggal:"tanggal"};
+var tulisSert=async()=>{const file=input.files[0],n=++ke,f=$("fpres"),el=f.elements,ubah=!!el.id.value;$("nama-sert").textContent=file?.name||awal;
+// kosongkan isian otomatis dari sertifikat sebelumnya (yang sudah diedit manual dibiarkan)
+for(const[k,v]of Object.entries(isiOtomatis))if(el[k].value==v)el[k].value=BAWAAN[k]||"";isiOtomatis={};
+if(!file)return;const basi=()=>n!==ke||input.files[0]!==file;notif("Membaca sertifikat…");
+try{const h=await window.bacaSertifikat(file,rows.filter(r=>"TA "+r.ta==$("t").value),basi);if(basi())return;const kosong=[];
+for(const[k,label]of Object.entries(LABEL)){const x=el[k],bebas=!x.value||(!ubah&&x.value==BAWAAN[k]);
+if(h[k]&&bebas){x.value=h[k];isiOtomatis[k]=x.value}else if(!h[k]&&bebas)kosong.push(label)}
+const ganda=!el.nim.value&&h.nimCocok.length>1?" Ada beberapa nama cocok, NIM: "+h.nimCocok.join(", ")+".":"";
+notif(kosong.length?"Belum terbaca: "+kosong.join(", ")+". Lengkapi manual."+ganda:"Terisi otomatis. Periksa dulu sebelum menyimpan.")}
+catch(e){console.error(e);if(!basi())notif("Sertifikat gagal dibaca. Isi manual.")}};
 const periksa=f=>{if(!f)return true;if(!jenisBerkas[f.type]||f.size>5*1024*1024){notif("Sertifikat harus PDF, JPG, atau PNG, maksimal 5 MB.");return false}return true};
 input.onchange=()=>{if(!periksa(input.files[0]))input.value="";tulisSert()};
 z.ondragover=e=>{e.preventDefault();z.classList.add("lewat")};
 z.ondragleave=e=>{if(!z.contains(e.relatedTarget))z.classList.remove("lewat")};
 z.ondrop=e=>{e.preventDefault();z.classList.remove("lewat");const f=e.dataTransfer.files;if(!f.length||!periksa(f[0]))return;const d=new DataTransfer();d.items.add(f[0]);input.files=d.files;tulisSert()};}
 $("pres").onclick=async e=>{if(await lihatBerkas(e))return;const b=e.target.closest("[data-ubah],[data-buang]");if(!b)return;const x=PRES.find(p=>String(p.id)==(b.dataset.ubah||b.dataset.buang));if(!x)return;
-if(b.dataset.ubah){const f=$("fpres");["id","nim","kegiatan","capaian","tingkat","jenis","tanggal"].forEach(k=>f.elements[k].value=x[k]??"");f.scrollIntoView({behavior:"smooth"});return}
+if(b.dataset.ubah){const f=$("fpres");isiOtomatis={};["id","nim","kegiatan","capaian","tingkat","jenis","tanggal"].forEach(k=>f.elements[k].value=x[k]??"");f.scrollIntoView({behavior:"smooth"});return}
 if(!await tanya(`Hapus prestasi "${x.kegiatan}" (${x.nim})?`))return;
 const{data,error}=await sb.from("prestasi").delete().eq("id",x.id).select();
 if(error||!data.length)return notif("Gagal menghapus prestasi.");const sisa=await buang(x.file);await muatPrestasi();notif("Prestasi dihapus."+sisa)};
@@ -517,12 +524,32 @@ const namaLomba=t=>{const L=t.split("\n").map(x=>x.replace(/\s+/g," ").trim()).f
 kunci=/\b(lomba|kompetisi|olimpiade|kejuaraan|festival|sayembara|pekan|competition|olympiad|championship|contest)\b/i,
 henti=/\s*\b(yang (di)?(selenggarakan|adakan|laksanakan)|diselenggarakan|diadakan|dilaksanakan|pada (tanggal|hari)|tanggal|tingkat|held|organi[sz]ed)\b/i;
 let i=L.findIndex(x=>kunci.test(x));if(i<0)return"";let h=L[i];
-while(!henti.test(h)&&L[++i]&&i<L.length&&h.length<100&&!/[.;]$/.test(h)&&!henti.test(L[i].slice(0,20)))h+=" "+L[i];
-return h.split(henti)[0].replace(/^.*?\b(dalam|pada|in the|of the)\b\s*((kegiatan|acara|ajang|rangka)\b\s*)?/i,"").replace(/^[^A-Za-z0-9]+|[\s,.;:"”]+$/g,"").slice(0,150)};
-window.bacaSertifikat=async(file,basi)=>{let t="";
+while(!henti.test(h)&&L[++i]&&i<L.length&&h.length<100&&!/[.;]$/.test(h)&&!henti.test(L[i].slice(0,20))&&!/\b\d{1,2}\s+[A-Za-z]+\s+20\d\d\b/.test(L[i]))h+=" "+L[i];
+return h.split(henti)[0].replace(/^.*?\bjuara\b.*?(?=\b(lomba|kompetisi|olimpiade|kejuaraan|festival|sayembara|pekan)\b)/i,"").replace(/^.*?\b(dalam|pada|in the|of the)\b\s*((kegiatan|acara|ajang|rangka)\b\s*)?/i,"").replace(/^[^A-Za-z0-9]+|[\s,.;:"”]+$/g,"").slice(0,150)};
+// capaian, tingkat, jenis, tanggal, dan NIM dari teks sertifikat
+const dataSertifikat=(t,mhs)=>{const r=t.replace(/\s+/g," "),o={kegiatan:namaLomba(t)};
+const j=r.match(/\bjuara\s*(harapan\s*)?(umum\b|favorit\b|III\b|II\b|I\b|[123]\b|satu\b|dua\b|tiga\b)?/i),m=r.match(/\bmedali\s+(emas|perak|perunggu)\b/i),lain=r.match(/\b(finalis|best\s+(?:paper|poster|speaker|presenter)|peserta)\b/i),besar=x=>x[0].toUpperCase()+x.slice(1).toLowerCase();
+if(j&&(j[1]||j[2])){const n={i:"1",ii:"2",iii:"3",satu:"1",dua:"2",tiga:"3"},a=(j[2]||"").toLowerCase();o.capaian=["Juara",j[1]?"Harapan":"",n[a]||(a?besar(a):"")].filter(Boolean).join(" ")}
+else if(m)o.capaian="Medali "+besar(m[1]);else if(j)o.capaian="Juara";else if(lain)o.capaian=lain[1].split(/\s+/).map(besar).join(" ");
+const TK=[["Internasional","internasional|international"],["Nasional","nasional|national"],["Provinsi","provinsi"],["Kabupaten/Kota","kabupaten|kota"],["Kampus","kampus|perguruan tinggi|institusi|internal"]];
+const tk=TK.find(([,p])=>new RegExp("(?:tingkat|se-?)\\s*(?:"+p+")\\b","i").test(r))||TK.slice(0,2).find(([,p])=>new RegExp("\\b(?:"+p+")\\b","i").test(o.kegiatan));
+if(tk)o.tingkat=tk[0];
+const bidang=o.kegiatan||r;
+if(/\b(karya tulis|ilmiah|olimpiade|olympiad|debat|esai|essay|lkti|cerdas cermat|penelitian)\b/i.test(bidang))o.jenis="Akademik";
+else if(/\b(olahraga|futsal|voli|basket|badminton|bulu tangkis|tenis|renang|lari|catur|karate|taekwondo|silat|tari|menyanyi|vokal|solo song|musik|seni|fotografi|video|tilawah|mtq|puisi)\b/i.test(bidang))o.jenis="Non-akademik";
+// tanggal kegiatan (setelah kata "tanggal"), kalau tidak ada pakai tanggal terakhir (tanda tangan)
+const TGL="(\\d{1,2})\\s+("+BLN+")\\s+(20\\d\\d)",d=r.match(new RegExp("(?:pada\\s+)?tanggal\\s*:?\\s*(?:\\d{1,2}\\s*(?:-|–|s\\.?\\s*/?\\s*d\\.?|sampai(?: dengan)?)\\s*)?"+TGL,"i"))||[...r.matchAll(new RegExp(TGL,"gi"))].pop();
+if(d){const bl=BLN.toLowerCase().split("|").indexOf(d[2].toLowerCase())+1;o.tanggal=`${d[3]}-${String(bl).padStart(2,"0")}-${d[1].padStart(2,"0")}`}
+// NIM: angka NIM yang terdaftar, kalau tidak ada cocokkan nama mahasiswa
+const angka=new Set(ambilNim(r)),teks=huruf(r);let cocok=mhs.filter(x=>angka.has(String(x.nim)));
+if(!cocok.length){const ada=mhs.filter(x=>{const n=huruf(x.nama).trim();return n.length>=5&&teks.includes(" "+n+" ")});
+cocok=ada.filter(x=>!ada.some(y=>huruf(y.nama).length>huruf(x.nama).length&&huruf(y.nama).includes(huruf(x.nama))))}
+o.nimCocok=[...new Set(cocok.map(x=>String(x.nim)))];if(o.nimCocok.length==1)o.nim=o.nimCocok[0];
+return o};
+window.bacaSertifikat=async(file,mhs,basi)=>{let t="";
 if(file.type=="application/pdf"){t=(await teksPdf(file)).join("\n");if(!namaLomba(t))t=(await ocrPdf(file,basi)).join("\n")}
 else{if(!window.Tesseract)throw new Error("OCR gagal dimuat");const w=await Tesseract.createWorker("ind");try{t=(await w.recognize(file)).data.text}finally{await w.terminate()}}
-return namaLomba(t)};
+return dataSertifikat(t,mhs)};
 const ambilNim=t=>[...new Set((t.match(/\b[0-9O]{7,12}\b/g)||[]).map(x=>x.replace(/O/g,"0")))];
 // cadangan bila angka salah baca: cari nama mahasiswa yang sudah terdaftar di dalam teks SK
 const huruf=t=>" "+String(t).toLowerCase().replace(/[^a-z]+/g," ").trim()+" ";
