@@ -327,7 +327,12 @@ if(error||!data.length){await buang(o.file);return notif("Gagal menyimpan presta
 const sisa=file?await buang(lama):"";f.reset();await muatPrestasi();notif("Prestasi tersimpan."+sisa)};
 $("fpres").onreset=()=>{$("fpres").elements.id.value="";setTimeout(tulisSert)};
 {const z=$("zona-sert"),input=z.querySelector("input"),awal=$("nama-sert").textContent;
-var tulisSert=()=>{$("nama-sert").textContent=input.files[0]?.name||awal};
+let ke=0,otomatis="";
+var tulisSert=async()=>{const file=input.files[0],n=++ke,isian=$("fpres").elements.kegiatan;$("nama-sert").textContent=file?.name||awal;
+if(isian.value&&isian.value==otomatis)isian.value="";
+if(!file||isian.value)return;const basi=()=>n!==ke||input.files[0]!==file;notif("Membaca sertifikat…");
+try{const nama=await window.bacaSertifikat(file,basi);if(basi()||isian.value)return;if(nama){isian.value=otomatis=nama;notif("Nama lomba terisi otomatis. Periksa dulu sebelum menyimpan.")}else notif("Nama lomba tidak terbaca. Isi manual.")}
+catch(e){console.error(e);if(!basi())notif("Sertifikat gagal dibaca. Isi nama lomba manual.")}};
 const periksa=f=>{if(!f)return true;if(!jenisBerkas[f.type]||f.size>5*1024*1024){notif("Sertifikat harus PDF, JPG, atau PNG, maksimal 5 MB.");return false}return true};
 input.onchange=()=>{if(!periksa(input.files[0]))input.value="";tulisSert()};
 z.ondragover=e=>{e.preventDefault();z.classList.add("lewat")};
@@ -507,6 +512,17 @@ window.bacaKepalaSK=async(file,basi)=>{let hal=await teksPdf(file);let h=polaSK(
 if(!h.nomor||!h.tanggal){hal=await ocrPdf(file,basi);h=polaSK(hal.join("\n"))}
 if(!h.tanggal)h.tanggal=[...hal.join("\n").matchAll(new RegExp(",\\s*(\\d{1,2}\\s+(?:"+BLN+")\\s+\\d{4})","gi"))].pop()?.[1]||"";
 h.nomor=h.nomor.replace(/^[^A-Za-z0-9]+/,"");return h};
+// nama lomba dari teks sertifikat: baris berkata kunci, disambung sampai keterangan penyelenggara/waktu
+const namaLomba=t=>{const L=t.split("\n").map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean),
+kunci=/\b(lomba|kompetisi|olimpiade|kejuaraan|festival|sayembara|pekan|competition|olympiad|championship|contest)\b/i,
+henti=/\s*\b(yang (di)?(selenggarakan|adakan|laksanakan)|diselenggarakan|diadakan|dilaksanakan|pada (tanggal|hari)|tanggal|tingkat|held|organi[sz]ed)\b/i;
+let i=L.findIndex(x=>kunci.test(x));if(i<0)return"";let h=L[i];
+while(!henti.test(h)&&L[++i]&&i<L.length&&h.length<100&&!/[.;]$/.test(h)&&!henti.test(L[i].slice(0,20)))h+=" "+L[i];
+return h.split(henti)[0].replace(/^.*?\b(dalam|pada|in the|of the)\b\s*((kegiatan|acara|ajang|rangka)\b\s*)?/i,"").replace(/^[^A-Za-z0-9]+|[\s,.;:"”]+$/g,"").slice(0,150)};
+window.bacaSertifikat=async(file,basi)=>{let t="";
+if(file.type=="application/pdf"){t=(await teksPdf(file)).join("\n");if(!namaLomba(t))t=(await ocrPdf(file,basi)).join("\n")}
+else{if(!window.Tesseract)throw new Error("OCR gagal dimuat");const w=await Tesseract.createWorker("ind");try{t=(await w.recognize(file)).data.text}finally{await w.terminate()}}
+return namaLomba(t)};
 const ambilNim=t=>[...new Set((t.match(/\b[0-9O]{7,12}\b/g)||[]).map(x=>x.replace(/O/g,"0")))];
 // cadangan bila angka salah baca: cari nama mahasiswa yang sudah terdaftar di dalam teks SK
 const huruf=t=>" "+String(t).toLowerCase().replace(/[^a-z]+/g," ").trim()+" ";
