@@ -342,7 +342,7 @@ if(error||!data.length)return notif("Gagal menghapus prestasi.");const sisa=awai
 let DOK=[];
 async function muatDok(){if(!sb)return;const{data,error}=await sb.from("dokumen_bp").select("*");
 if(error){console.error(error);if(!$("adm-link").hidden)notif("Data SK beasiswa/prestasi gagal dimuat ("+error.message+")");return}DOK=data||[];dokumen()}
-function dokumen(){const T=$("t").value,admin=!$("adm-link").hidden;$("fdok").hidden=!admin||!T;
+function dokumen(){const T=$("t").value,admin=!$("adm-link").hidden;$("dokbp").hidden=!admin;$("fdok").hidden=!admin||!T;
 $("dokbp").innerHTML=`<h2>Surat Keputusan ${T}</h2><div class="dok-grid">`+["SK Beasiswa","SK Prestasi"].map(j=>{const d=DOK.filter(x=>x.jenis==j&&"TA "+x.ta==T);
 return `<div><h3>${j}</h3>${d.map(x=>`<div class="dok">${aman_(x.judul)}<br><small>No. ${aman_(x.nomor)}, ${aman_(x.tanggal)}</small><br><a href="#" class="doc" data-berkas="${aman_(x.file)}">Lihat dokumen ↗</a>${admin?` <button type="button" data-dok="${aman_(x.id)}" title="Hapus" aria-label="Hapus">🗑️</button>`:""}</div>`).join("")||(admin?"":"<small>Belum ada SK.</small>")}${admin&&T?`<div class="dok taruh" data-taruh="${j}" role="button" tabindex="0">Taruh PDF di sini atau klik</div>`:""}</div>`}).join("")+"</div>"}
 const jenisBerkas={"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png"};
