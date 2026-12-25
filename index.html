@@ -249,6 +249,7 @@ dialog#login{margin:auto;height:fit-content;max-height:92vh;overflow:auto;width:
 <footer>Developed by <a class="doc" href="https://ulim-dev.github.io/Profile.github.io/" target="_blank" rel="noopener">ulim.dev ↗</a></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
@@ -409,9 +410,10 @@ if(error||!data.length)return notif("Gagal menghapus prestasi.");const sisa=awai
 let DOK=[];
 async function muatDok(){if(!sb)return;if($("adm-link").hidden){DOK=[];return dokumen()}const{data,error}=await sb.from("dokumen_bp").select("*");
 if(error){console.error(error);if(!$("adm-link").hidden)notif("Data SK beasiswa/prestasi gagal dimuat ("+error.message+")");return}DOK=data||[];dokumen()}
-function dokumen(){const T=$("t").value,admin=!$("adm-link").hidden;$("dokbp").hidden=!admin;$("fdok").hidden=!admin||!T;
-$("dokbp").innerHTML=`<h2>Surat Keputusan ${T}</h2><div class="dok-grid">`+["SK Beasiswa","SK Prestasi"].map(j=>{const d=DOK.filter(x=>x.jenis==j&&"TA "+x.ta==T);
-return `<div><h3>${j}</h3>${d.map(x=>`<div class="dok">${aman_(x.judul)}<br><small>No. ${aman_(x.nomor)}, ${aman_(x.tanggal)}</small><br><a href="#" class="doc" data-berkas="${aman_(x.file)}">Lihat dokumen ↗</a>${admin?` <button type="button" data-dok="${aman_(x.id)}" title="Hapus" aria-label="Hapus">🗑️</button>`:""}</div>`).join("")||(admin?"":"<small>Belum ada SK.</small>")}${admin&&T?`<div class="dok taruh" data-taruh="${j}" role="button" tabindex="0">Taruh PDF di sini atau klik</div>`:""}</div>`}).join("")+"</div>"}
+function dokumen(){const T=$("t").value,admin=!$("adm-link").hidden;$("dokbp").hidden=!admin&&!!user;$("fdok").hidden=!admin||!T;
+if(!admin){$("dokbp").innerHTML=`<h2>Arsip Surat Keputusan</h2><p><small>Arsip SK hanya bisa dilihat admin.</small><a class="doc" href="#" data-login>Masuk ↗</a></p>`;return}
+$("dokbp").innerHTML=`<h2>Arsip Surat Keputusan ${T||"semua tahun akademik"}</h2><p><button type="button" data-cadang>Unduh cadangan semua SK (ZIP)</button></p><div class="dok-grid">`+["SK Beasiswa","SK Prestasi"].map(j=>{const d=DOK.filter(x=>x.jenis==j&&(!T||"TA "+x.ta==T)).sort((a,b)=>String(b.ta).localeCompare(String(a.ta),"id",{numeric:true}));
+return `<div><h3>${j}</h3>${d.map(x=>`<div class="dok">${aman_(x.judul)}<br><small>${T?"":`TA ${aman_(x.ta)}. `}No. ${aman_(x.nomor)}, ${aman_(x.tanggal)}</small><br><a href="#" class="doc" data-berkas="${aman_(x.file)}">Lihat dokumen ↗</a>${admin?` <button type="button" data-dok="${aman_(x.id)}" title="Hapus" aria-label="Hapus">🗑️</button>`:""}</div>`).join("")||(admin?"":"<small>Belum ada SK.</small>")}${admin&&T?`<div class="dok taruh" data-taruh="${j}" role="button" tabindex="0">Taruh PDF di sini atau klik</div>`:""}</div>`}).join("")+"</div>"}
 const jenisBerkas={"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png"};
 async function unggah(folder,file){const ext=jenisBerkas[file.type];if(!ext)throw new Error("file harus PDF, JPG, atau PNG");if(file.size>5*1024*1024)throw new Error("ukuran file lebih dari 5 MB");
 const nama=`${folder}/${crypto.randomUUID()}.${ext}`,{error}=await sb.storage.from(BUCKET).upload(nama,file,{contentType:file.type});if(error)throw error;return nama}
@@ -431,7 +433,24 @@ $("dokbp").ondragover=e=>{e.preventDefault();e.target.closest("[data-taruh]")?.c
 $("dokbp").ondragleave=e=>e.target.closest("[data-taruh]")?.classList.remove("lewat");
 $("dokbp").ondrop=e=>{e.preventDefault();const k=e.target.closest("[data-taruh]");if(!k)return;k.classList.remove("lewat");if(e.dataTransfer.files[0]?.type!="application/pdf")return notif("Jangan taruh selain file PDF.");pakaiKartu(k.dataset.taruh,e.dataTransfer.files)};
 $("dokbp").onkeydown=e=>{if(e.key=="Enter"&&e.target.dataset.taruh)pakaiKartu(e.target.dataset.taruh)};
-$("dokbp").onclick=async e=>{if(await lihatBerkas(e))return;const k=e.target.closest("[data-taruh]");if(k)return pakaiKartu(k.dataset.taruh);
+// cadangan: semua PDF SK (status, beasiswa, prestasi) dari semua TA dalam satu ZIP
+async function cadangkanSK(tombol){if(!sb||!window.JSZip)return notif("Pembuat ZIP gagal dimuat. Periksa koneksi lalu muat ulang halaman.");
+const label=tombol.textContent;tombol.disabled=true;
+try{const[a,b]=await Promise.all([sb.from("sk_dokumen").select("*"),sb.from("dokumen_bp").select("*")]);if(a.error||b.error)throw a.error||b.error;
+const rapi=v=>String(v??"").replace(/[^A-Za-z0-9 ._-]+/g,"-").replace(/^[. -]+|[. -]+$/g,"").slice(0,80)||"tanpa-nama";
+const daftar=[...a.data.map(x=>({...x,jenis:"SK Status",path:String(x.file).replace(/_/g," ")+".pdf"})),...b.data.map(x=>({...x,path:x.file}))];
+if(!daftar.length)return notif("Belum ada SK untuk dicadangkan.");
+const zip=new JSZip(),csv=[["TA","Jenis","Judul","Nomor","Tanggal","File di ZIP","Keterangan"]];let ok=0;
+for(const[i,x]of daftar.entries()){tombol.textContent=`Mengunduh ${i+1} dari ${daftar.length}…`;
+const nama=`TA ${rapi(x.ta)}/${rapi(x.jenis)}/${i+1} ${rapi(x.judul)}.pdf`,{data,error}=await sb.storage.from(BUCKET).download(x.path);
+if(!error){zip.file(nama,data);ok++}csv.push([x.ta,x.jenis,x.judul,x.nomor,x.tanggal,error?"":nama,error?"GAGAL diunduh":"Tersimpan"])}
+const sel=v=>{const t=String(v??"");return`"${(/^[=+\-@]/.test(t)?"'"+t:t).replace(/"/g,'""')}"`};
+zip.file("daftar-sk.csv","\ufeff"+csv.map(r=>r.map(sel).join(",")).join("\n"));
+const tautan=document.createElement("a");tautan.href=URL.createObjectURL(await zip.generateAsync({type:"blob"}));
+tautan.download=`cadangan-SK_${new Date().toLocaleDateString("sv")}.zip`;tautan.click();setTimeout(()=>URL.revokeObjectURL(tautan.href),60000);
+notif(ok==daftar.length?`Cadangan berisi ${ok} SK sudah diunduh.`:`PERHATIAN: hanya ${ok} dari ${daftar.length} SK yang terunduh. Lihat daftar-sk.csv di dalam ZIP.`)}
+catch(err){notif("Gagal membuat cadangan: "+err.message)}finally{tombol.disabled=false;tombol.textContent=label}}
+$("dokbp").onclick=async e=>{if(await lihatBerkas(e))return;const c=e.target.closest("[data-cadang]");if(c)return cadangkanSK(c);const k=e.target.closest("[data-taruh]");if(k)return pakaiKartu(k.dataset.taruh);
 const b=e.target.closest("[data-dok]");if(!b)return;const x=DOK.find(d=>String(d.id)==b.dataset.dok);if(!x||!await tanya(`Hapus ${x.jenis} "${x.judul}" beserta file PDF-nya?`))return;
 const{data,error}=await sb.from("dokumen_bp").delete().eq("id",x.id).select();if(error||!data.length)return notif("Gagal menghapus SK.");const sisa=await buang(x.file);await muatDok();notif("SK dihapus."+sisa)};
 $("fdok").onsubmit=async e=>{e.preventDefault();const f=$("fdok"),tombol=e.submitter,o={ta:$("t").value.replace(/^TA /,"")};
