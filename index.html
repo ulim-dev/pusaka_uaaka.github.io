@@ -179,6 +179,7 @@ dialog#login{margin:auto;height:fit-content;max-height:92vh;overflow:auto;width:
 
 #v-status[data-tab=sk] #list,#v-status[data-tab=tabel] #ts-sk,#ts-kosong{display:none}
 #v-status[data-tab=tabel]:has(#list[hidden]) #ts-kosong{display:block}
+#sb [data-k]{cursor:pointer}#sb [data-k]:hover{background:color-mix(in srgb,var(--blue) 18%,transparent)}#sb [data-k]:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 #tren polyline[data-garis],#tren circle[data-t],#tren td[data-t],#bea [data-g],#pres [data-g]{cursor:pointer}#tren td[data-t]:hover,#bea [data-g]:hover,#pres [data-g]:hover{background:color-mix(in srgb,var(--blue) 14%,transparent)}
 #grafik [data-g]{cursor:pointer;border-radius:6px}#grafik [data-g]:hover{background:color-mix(in srgb,var(--blue) 14%,transparent)}#grafik [data-g]:focus-visible{outline:2px solid var(--blue)}#grafik .pie>div{cursor:pointer}
 #ds{position:fixed;inset:0;margin:auto;height:fit-content;width:min(560px,92vw);max-width:none;max-height:none;overflow:visible;padding:0;border:0;background:none;box-shadow:none;color:var(--ink)}
@@ -477,8 +478,8 @@ const isiTb=shown.map((r,i)=>`<tr style="--i:${Math.min(i,20)}"><td>${i+1}</td><
 if($("tb").isiLama!==isiTb)$("tb").innerHTML=$("tb").isiLama=isiTb;
 $("n").textContent=!T?"Pilih TA terlebih dahulu untuk menampilkan data.":!active?"Klik kelompok status untuk menampilkan data.":!base.length?"Belum ada data untuk "+T+".":shown.length?`${shown.length} dari ${base.length} mahasiswa`:"Tidak ada yang cocok. Ubah kata cari atau hapus filter.";
 const ta=$("t").value,d=rows.filter(r=>"TA "+r.ta==ta);
-const baris=(nama,x)=>{const c=v=>x.filter(r=>r.st==v).length;return `<tr><th>${nama}</th><td>${c("A")}</td><td>${c("C")}</td><td>${c("N")}</td><td>${c("U")}</td><td><b>${x.length-c("D")}</b></td><td>${c("D")}</td></tr>`};
-$("sb").innerHTML=d.length?`<h2>Student body ${ta}</h2><div class="wrap"><table><thead><tr><th>Prodi</th><th>Aktif</th><th>Cuti</th><th>Non Aktif</th><th>Menunggu UKOMNAS</th><th>Student body</th><th>DO/Diberhentikan</th></tr></thead><tbody>${[...new Set(d.map(r=>r.p))].map(p=>baris(p,d.filter(r=>r.p==p))).join("")}${baris("Jumlah",d)}</tbody></table></div><small>Student body = aktif + cuti + non aktif + menunggu UKOMNAS. DO/Diberhentikan tidak dihitung.</small>`:ta?`<h2>Student body ${ta}</h2><small>Belum ada data untuk periode ini.</small>`:"<h2>Student body</h2><small>Pilih TA untuk melihat student body.</small>";
+const baris=(nama,x,jumlah)=>{const c=v=>x.filter(r=>r.st==v).length,sel=(k,isi,tag="td")=>`<${tag} tabindex="0" aria-haspopup="dialog" data-k="${k}"${jumlah?"":` data-p="${aman_(nama)}"`}>${isi}</${tag}>`;return `<tr>${sel("SB",nama,"th")}${sel("A",c("A"))}${sel("C",c("C"))}${sel("N",c("N"))}${sel("U",c("U"))}${sel("SB",`<b>${x.length-c("D")}</b>`)}${sel("D",c("D"))}</tr>`};
+$("sb").innerHTML=d.length?`<h2>Student body ${ta}</h2><div class="wrap"><table><thead><tr><th>Prodi</th><th>Aktif</th><th>Cuti</th><th>Non Aktif</th><th>Menunggu UKOMNAS</th><th>Student body</th><th>DO/Diberhentikan</th></tr></thead><tbody>${[...new Set(d.map(r=>r.p))].map(p=>baris(p,d.filter(r=>r.p==p))).join("")}${baris("Jumlah",d,true)}</tbody></table></div><small>Student body = aktif + cuti + non aktif + menunggu UKOMNAS. DO/Diberhentikan tidak dihitung. Klik angka atau nama prodi untuk melihat rincian.</small>`:ta?`<h2>Student body ${ta}</h2><small>Belum ada data untuk periode ini.</small>`:"<h2>Student body</h2><small>Pilih TA untuk melihat student body.</small>";
 const WARNA={"Aktif":"#1e9e4a","Cuti":"#f2c500","Non Aktif":"#d62f2f","Menunggu UKOMNAS":"#c0c0c0","DO/Diberhentikan":"#6b6b6b"};
 const warnaProdi=p=>/farm/i.test(p)?"#d4a017":/mik\b|rekam|informasi kesehatan/i.test(p)?"#c39bea":/(\bd[\s.-]*(3|iii)\b|diploma\s*(3|iii|tiga)).*bidan/i.test(p)?"#7ec8f2":/bidan/i.test(p)?"#006a4e":"var(--blue)";
 const grup=(judul,f,kunci,warna)=>{const m={};(kunci||[]).forEach(k=>m[k]=0);data.forEach(r=>{const k=f(r);m[k]=(m[k]||0)+1});const e=Object.entries(m);if(!kunci)e.sort((a,b)=>a[0].localeCompare(b[0],"id",{numeric:true}));const max=Math.max(...e.map(x=>x[1]));return `<h2>${judul}</h2><div class="histo">${e.map(([k,v])=>`<div role="button" tabindex="0" aria-haspopup="dialog" data-g="${judul}" data-v="${k}"><div class="tiang"><b>${v}<small>${(v/data.length*100).toLocaleString("id",{maximumFractionDigits:1})}%</small></b><i style="height:${v/max*160}px;background:${kunci?WARNA[k]:warna?warna(k):"var(--blue)"}"></i></div><span>${k}</span></div>`).join("")}</div>`};
@@ -523,6 +524,11 @@ for(let i=1;i<t.length;i++){const[ax,ay]=t[i-1],[bx,by]=t[i],dx=bx-ax,dy=by-ay,u
 if(!kena)kena=e.target.getAttribute("data-kena");
 if(!kena)return;const titik=[...svg.querySelectorAll(`circle[data-k="${kena}"]`)].sort((a,b)=>Math.abs(a.getAttribute("cx")-qx)-Math.abs(b.getAttribute("cx")-qx))[0];
 if(titik)bukaTren(titik.dataset.t,kena)});
+const bukaSB=c=>{const{k,p}=c.dataset,[,nama,,f]=SERI.find(x=>x[0]==k),T=$("t").value;
+const semua=rows.filter(r=>"TA "+r.ta==T&&(p===undefined||String(r.p)===p)),x=semua.filter(r=>f?f(r):r.st==k);
+tampilkan(`${p===undefined?"Semua prodi":p}, ${T}`,nama,x,k=="SB"?0:semua.length,"mahasiswa",Object.entries(DIM).filter(([n])=>!(n=="Menurut status"&&k!="SB")&&!(n=="Menurut prodi"&&p!==undefined)))};
+$("sb").addEventListener("click",e=>{const c=e.target.closest("[data-k]");if(c)bukaSB(c)});
+$("sb").addEventListener("keydown",e=>{const c=e.target.closest("[data-k]");if(c&&(e.key=="Enter"||e.key==" ")){e.preventDefault();bukaSB(c)}});
 for(const[id,aksi]of[["bea",a=>buka(a.dataset.g,a.dataset.v,"bea")],["pres",a=>buka(a.dataset.g,a.dataset.v,"pres")],["tren",a=>bukaTren(a.dataset.t,a.dataset.k)]]){
 const cari=e=>e.target.closest(id=="tren"?"[data-t]":"[data-g]");
 $(id).addEventListener("click",e=>{const a=cari(e);if(a)aksi(a)});
