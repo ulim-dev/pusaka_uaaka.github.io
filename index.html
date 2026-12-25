@@ -455,7 +455,7 @@ const pilih=daftar.find(x=>x[0]==sk),geser=el.querySelector(".tab-grafik")?.scro
 const tab=(id,t)=>{const on=(pilih?pilih[0]:"")==id;return `<button type="button" role="tab" data-sk="${id}" aria-selected="${on}" title="${t}">${t}</button>`};
 const baris=([id,t,no,tg,f])=>`<div class="sk-baris"><div><b>${t}</b><small>No. ${no}, ${tg}. ${base.filter(r=>inSK(r,id)).length} nama</small></div><a class="doc" href="#" data-pdf="${f}">Lihat dokumen ↗</a></div>`;
 el.innerHTML=daftar.length?`<div class="tab-grafik" role="tablist">${tab("","Semua SK")}${daftar.map(x=>tab(x[0],x[1])).join("")}</div><div class="lembar isi" role="tabpanel">${(pilih?[pilih]:daftar).map(baris).join("")}</div>`:"";
-if(daftar.length){el.querySelector(".tab-grafik").scrollLeft=geser;if(fokus!==undefined)el.querySelector(`[role=tab][data-sk="${fokus}"]`)?.focus({preventScroll:true})}}
+if(daftar.length){el.querySelector(".tab-grafik").scrollLeft=geser;if(fokus!==undefined)el.querySelector(`[role=tab][data-sk="${fokus}"]`)?.focus({preventScroll:true})}}}
 $("stats").onclick=e=>{const b=e.target.closest("button");if(b){status=b.dataset.st;sk="";$("q").value="";kosongkan();draw()}};
 $("sk").onclick=e=>{const b=e.target.closest("button");if(b){sk=b.dataset.sk;draw()}};
 ["q","t","a","p","s","k","fs"].forEach(id=>$(id).oninput=()=>{if(id=="t")sk="";draw()});
