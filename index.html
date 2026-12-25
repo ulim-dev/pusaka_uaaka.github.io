@@ -1043,13 +1043,21 @@ const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.orig
 $("lmsg").textContent=error?"Gagal mengirim email: "+error.message:"Jika email terdaftar, tautan atur ulang sudah dikirim. Cek kotak masuk atau spam."};
 f.onsubmit=async e=>{e.preventDefault();if(f.baru.value!==f.ulang.value)return info.textContent="Kata sandi baru tidak sama.";
 if(!pulih){const{data}=await sb.auth.getUser();const{error}=await sb.auth.signInWithPassword({email:data.user.email,password:f.lama.value});if(error)return info.textContent="Kata sandi lama salah."}
-const{error}=await sb.auth.updateUser({password:f.baru.value});if(error)return info.textContent="Gagal menyimpan: "+error.message;d.close();notif("Kata sandi tersimpan.")};
+const{error}=await sb.auth.updateUser({password:f.baru.value});if(error)return info.textContent="Gagal menyimpan: "+error.message;await sb.rpc("catat_sandi");d.close();notif("Kata sandi tersimpan.")};
 
 const riwayat=async()=>{if(location.hash!="#admin-riwayat")return;const{data,error}=await sb.from("riwayat").select("*").order("id",{ascending:false}).limit(200);
 if(error)return $("rw").textContent=`Riwayat gagal dimuat (${error.code}: ${error.message}). Pastikan riwayat.sql sudah dijalankan.`;
 const nama={INSERT:"Tambah",UPDATE:"Ubah",DELETE:"Hapus"};
-$("rw").innerHTML=data.length?`<table><thead><tr><th>Waktu</th><th>Oleh</th><th>Aksi</th><th>Data</th><th>Rincian</th></tr></thead><tbody>${data.map(r=>{const x=r.baru||r.lama,ubah=r.aksi=="UPDATE"?Object.keys(x).filter(k=>JSON.stringify(x[k])!==JSON.stringify(r.lama[k])).map(k=>`${k}: ${r.lama[k]??"-"} → ${x[k]??"-"}`).join("; "):"";
-return `<tr><td>${new Date(r.waktu).toLocaleString("id")}</td><td>${aman_(r.email||"Dashboard/sistem")}</td><td>${nama[r.aksi]}</td><td>${aman_(r.tabel)}: ${aman_([x.nim,x.nama,x.nomor,x.judul||x.kegiatan].filter(Boolean).join(" · "))}</td><td>${aman_(ubah)}</td></tr>`}).join("")}</tbody></table>`:"Belum ada riwayat."};
+const MENU={mahasiswa:"Admin › Data mahasiswa",tahun_akademik:"Admin › Tahun akademik",sk_dokumen:"Admin › SK",prestasi:"Beasiswa dan Prestasi › Data penerima",dokumen_bp:"Beasiswa dan Prestasi › Dokumen SK",layanan:"Admin › Layanan dan kontak",akun:"Pengaturan › Akun › Kata sandi"};
+const KOL={nim:"NIM",nama:"Nama",ta:"Tahun akademik",ang:"Angkatan",p:"Prodi",s:"Semester",k:"Kategori",st:"Status",jk:"Jenis kelamin",sk:"Kode SK",judul:"Judul",nomor:"Nomor",tanggal:"Tanggal",file:"File",telp:"WhatsApp/telepon",email:"Email",ruang:"Ruang",jam:"Jam layanan",alur:"Alur layanan",langkah:"Langkah"};
+const objek=v=>v&&typeof v=="object";
+const beda=(l,b,jalur=[])=>{if(JSON.stringify(l)===JSON.stringify(b))return[];
+if(objek(l)||objek(b))return[...new Set([...Object.keys(l||{}),...Object.keys(b||{})])].filter(k=>k!="id").flatMap(k=>{const anak=(b||{})[k]??(l||{})[k];
+return beda(l?.[k],b?.[k],k=="data"?jalur:[...jalur,/^\d+$/.test(k)?anak?.judul||`ke-${+k+1}`:KOL[k]||k])});
+return[`${jalur.join(" › ")}: ${l??"(kosong)"} → ${b??"(dihapus)"}`]};
+$("rw").innerHTML=data.length?`<table><thead><tr><th>Waktu</th><th>Oleh</th><th>Aksi</th><th>Menu › data</th><th>Rincian perubahan</th></tr></thead><tbody>${data.map(r=>{const x=r.baru||r.lama||{},item=[x.nim,x.nama,x.nomor,x.judul||x.kegiatan,r.tabel=="tahun_akademik"&&x.ta].filter(Boolean).join(" · ");
+const rinci=r.tabel=="akun"?["Kata sandi diganti"]:beda(r.lama,r.baru);
+return `<tr><td>${new Date(r.waktu).toLocaleString("id")}</td><td>${aman_(r.email||"Dashboard/sistem")}</td><td>${nama[r.aksi]}</td><td>${aman_((MENU[r.tabel]||r.tabel)+(item?" › "+item:""))}</td><td>${rinci.map(t=>aman_(t)).join("<br>")}</td></tr>`}).join("")}</tbody></table>`:"Belum ada riwayat."};
 addEventListener("hashchange",riwayat);$("rw-muat").onclick=riwayat;
 
 $("cadangan").onclick=async()=>{$("drawer").close();notif("Menyiapkan cadangan…");const buku=XLSX.utils.book_new();
