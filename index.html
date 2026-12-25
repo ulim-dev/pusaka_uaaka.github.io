@@ -305,8 +305,13 @@ main:has(>#v-beranda:not([hidden])){max-width:1300px;display:flex;flex-direction
 #fl{max-width:720px}#fl label{display:block;margin-bottom:10px}#fl input,#fl textarea{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:10px;font:inherit}#fl fieldset{margin:0 0 12px;border:1px solid var(--line);border-radius:10px}
 #rw-muat{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}#rw-muat .ik{width:18px;height:18px;flex:none}#rw-muat.muter .ik{animation:putar-muat .6s linear infinite}@keyframes putar-muat{to{transform:rotate(360deg)}}
 #kal-draf textarea,#kal-draf input{display:block;width:100%;min-width:130px;margin:2px 0}
-#kal-beranda{margin:20px 0}#kal-beranda ul{list-style:none;padding:0;margin:8px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px}
-#kal-beranda li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}#kal-beranda li.kini{border-color:#f2c53d;border-width:2px}#kal-beranda small{display:block;color:var(--mut)}
+#kal-beranda{margin:32px 0;text-align:left}#kal-beranda h3{text-align:center;margin:0 0 16px}
+#kal-beranda ul{list-style:none;padding:0;margin:0 0 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px}
+#kal-beranda li{--a:var(--blue);display:flex;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}#kal-beranda li.kini{--a:#f2c53d}
+#kal-beranda time{flex:none;width:66px;align-self:flex-start;text-align:center;border:1px solid var(--line);border-top:5px solid var(--a);border-radius:10px;padding:6px 2px;line-height:1.2}#kal-beranda time b{display:block;font-size:26px}
+#kal-beranda time small,#kal-beranda li div>small{display:block;color:var(--mut)}#kal-beranda li div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}#kal-beranda li strong{font-weight:600;line-height:1.4}
+#kal-beranda .sisa{margin-top:auto;padding-top:6px;font-size:13px;font-weight:600}#kal-beranda .bar{height:4px;border-radius:4px;background:var(--line);overflow:hidden}#kal-beranda .bar i{display:block;height:100%;background:var(--a)}
+#kal-beranda>a{display:block;width:max-content;margin:auto}
 #kal-isi td,#kal-isi th,#kal-adm td{white-space:normal;vertical-align:top}
 #kal-zona{position:relative;display:grid;gap:4px;place-items:center;text-align:center;padding:28px 16px;border:2px dashed var(--line);border-radius:12px;background:var(--card);cursor:pointer}
 #kal-zona:hover,#kal-zona.seret{border-color:var(--gold)}#kal-zona.seret{background:color-mix(in srgb,var(--gold) 14%,var(--card))}#kal-zona:focus-within{outline:2px solid var(--blue)}#kal-zona input{position:absolute;opacity:0;width:1px;height:1px}
@@ -1188,7 +1193,11 @@ const tgl=d=>new Date(d+"T00:00:00").toLocaleDateString("id",{day:"numeric",mont
 const rentang=x=>x.selesai&&x.selesai!=x.mulai?`${tgl(x.mulai)} – ${tgl(x.selesai)}`:tgl(x.mulai);
 const tabel=(d,admin)=>`<table><thead><tr><th>Tanggal</th><th>Kegiatan</th><th>${admin?"Tahun akademik</th><th>Aksi":"Keterangan"}</th></tr></thead><tbody>${d.map(x=>{const kini=new Date().toLocaleDateString("sv");return `<tr><td>${admin?`<label><input type="checkbox" data-pilih="${x.id}"${dipilih.has(String(x.id))?" checked":""}> `:""}${e(x.waktu||rentang(x))}${admin?"</label>":""}</td><td>${e(x.kegiatan)}${x.pelaksana?`<br><small>${e(x.pelaksana)}</small>`:""}</td>${admin?`<td>${e(thnTA(x.ta))}</td><td><button type="button" data-ubah="${x.id}">Ubah</button> <button type="button" data-buang="${x.id}">Hapus</button></td>`:`<td>${kini<x.mulai?"Akan datang":kini>(x.selesai||x.mulai)?"Selesai":"<b>Berlangsung</b>"}</td>`}</tr>`}).join("")}</tbody></table>`;
 const agenda=()=>{const kini=new Date().toLocaleDateString("sv"),d=data.filter(x=>(x.selesai||x.mulai)>=kini).sort((a,b)=>a.mulai.localeCompare(b.mulai)).slice(0,6),el=$("kal-beranda");el.hidden=!d.length;
-el.innerHTML=`<h3>Agenda akademik</h3><ul>${d.map(x=>`<li${x.mulai<=kini?' class="kini"':""}><small>${e(x.waktu||rentang(x))}${x.mulai<=kini?" · Berlangsung":""}</small>${e(x.kegiatan)}</li>`).join("")}</ul><a class="doc" href="#kalender">Lihat kalender lengkap</a>`};
+const hari=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+el.innerHTML=`<h3>Agenda akademik</h3><ul>${d.map(x=>{const akhir=x.selesai||x.mulai,jalan=x.mulai<=kini,t=new Date((jalan?akhir:x.mulai)+"T00:00"),sisa=hari(kini,jalan?akhir:x.mulai),persen=jalan?Math.round((hari(x.mulai,kini)+1)/(hari(x.mulai,akhir)+1)*100):0;
+const status=jalan?(sisa?`Berlangsung, sisa ${sisa} hari`:"Berakhir hari ini"):sisa==1?"Mulai besok":`Mulai ${sisa} hari lagi`;
+return `<li${jalan?' class="kini"':""}><time datetime="${jalan?akhir:x.mulai}"><small>${jalan?"Sampai":"Mulai"}</small><b>${t.getDate()}</b><small>${t.toLocaleDateString("id-ID",{month:"short"})}</small></time><div><strong>${e(x.kegiatan)}</strong><small>${e(x.waktu||rentang(x))}</small><span class="sisa">${status}</span><span class="bar" aria-hidden="true"><i style="width:${persen}%"></i></span></div></li>`}).join("")}</ul><a class="doc" href="#kalender">Lihat kalender lengkap</a>`};
+let hariTampil=new Date().toDateString();setInterval(()=>{const h=new Date().toDateString();if(h!=hariTampil){hariTampil=h;agenda()}},60000);
 const tampil=()=>{agenda();const d=data.filter(x=>thnTA(x.ta)==pilih.value);$("kal-isi").innerHTML=galat?`<p>${e(galat)}</p>`:d.length?tabel(d):"<p>Kalender belum diisi.</p>";tampilAdm()};
 // ----- daftar admin: saring per TA, hapus sebagian atau sekaligus -----
 const dipilih=new Set();let saringTA="";
