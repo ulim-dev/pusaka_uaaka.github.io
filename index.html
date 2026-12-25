@@ -179,6 +179,7 @@ dialog#login{margin:auto;height:fit-content;max-height:92vh;overflow:auto;width:
 
 #v-status[data-tab=sk] #list,#v-status[data-tab=tabel] #ts-sk,#ts-kosong{display:none}
 #v-status[data-tab=tabel]:has(#list[hidden]) #ts-kosong{display:block}
+#tren circle[data-t],#tren td[data-t],#bea [data-g],#pres [data-g]{cursor:pointer}#tren td[data-t]:hover,#bea [data-g]:hover,#pres [data-g]:hover{background:color-mix(in srgb,var(--blue) 14%,transparent)}
 #grafik [data-g]{cursor:pointer;border-radius:6px}#grafik [data-g]:hover{background:color-mix(in srgb,var(--blue) 14%,transparent)}#grafik [data-g]:focus-visible{outline:2px solid var(--blue)}#grafik .pie>div{cursor:pointer}
 #ds{position:fixed;inset:0;margin:auto;height:fit-content;width:min(560px,92vw);max-width:none;max-height:none;overflow:visible;padding:0;border:0;background:none;box-shadow:none;color:var(--ink)}
 #ds .kotak{max-height:calc(100vh - 130px);max-height:calc(100dvh - 130px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-top:5px solid #f2c53d;border-radius:14px;background:var(--card)}
@@ -278,7 +279,7 @@ if(!sb)return askLogin("Login belum dikonfigurasi. Isi SUPABASE_URL dan SUPABASE
 if(!user)return askLogin("Masuk untuk melihat dokumen.");
 const d=$("doc"),fr=d.querySelector("iframe");fr.removeAttribute("src");$("dmsg").textContent="Memuat dokumen…";if(!d.open)d.showModal();const n=++bukaKe;
 try{const u=await pdfUrl(f);if(n===bukaKe&&d.open){fr.src=u;$("dmsg").textContent=""}}catch(e){if(n===bukaKe)$("dmsg").textContent="Dokumen tidak bisa dibuka ("+(e.message||"error")+")"}}
-let bukaKe=0;let statData=[];let status=null,sk="",shown=[],user=null;
+let bukaKe=0;let statData=[],DG={bea:{},pres:{}};let status=null,sk="",shown=[],user=null;
 // SK non aktif & DO disaring menurut status
 const inSK=(r,id)=>id=="na"?r.st=="N":id=="cuti"?r.st=="C":id=="do"?r.st=="D":id=="ukom"?r.st=="U":r.sk==id;
 const MULTI=["a","p","s","k","fs"];
@@ -318,9 +319,9 @@ const tampil=seri.filter(x=>!sembunyi.has(x.k)),max=Math.ceil(Math.max(4,...tamp
 const X=i=>th.length>1?60+i*640/(th.length-1):700,Y=v=>260-v/max*230,pilih=$("t").value;
 const garis=[0,1,2,3,4].map(i=>{const v=max*i/4;return `<line x1="45" x2="720" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="38" y="${Y(v)+4}" text-anchor="end">${v}</text>`}).join("");
 const sumbu=th.map((t,i)=>`<text x="${X(i)}" y="282" text-anchor="middle"${"TA "+t==pilih?' font-weight="700"':""}>${t}</text>`).join("");
-const isi=tampil.map(x=>`<polyline pathLength="1" fill="none" stroke="${x.w}" stroke-width="3" points="${th.length<2?"60,"+Y(0)+" ":""}${x.v.map((v,i)=>X(i)+","+Y(v)).join(" ")}"/>`+x.v.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="${"TA "+th[i]==pilih?8:5}" fill="${x.w}"><title>${x.nama} ${th[i]}: ${v}</title></circle>`).join("")).join("");
-const sel=(v,i)=>{const d=i?v[i]-v[i-1]:0;return `<td>${v[i]}${i?` <small>(${d>0?"+":""}${d})</small>`:""}</td>`};
-$("tren").innerHTML=`<h2>Perbandingan per tahun akademik</h2><small>Klik status untuk menampilkan atau menyembunyikan garisnya.</small><div class="leg">${seri.map(x=>`<button type="button" data-k="${x.k}" aria-pressed="${!sembunyi.has(x.k)}"><i style="background:${x.w}"></i>${x.nama}</button>`).join("")}</div>`+(tampil.length?`<div class="kanvas"><svg class="${gerak?"gerak":""}" viewBox="0 0 740 295" role="img" aria-label="Grafik garis jumlah mahasiswa per status tiap tahun akademik">${garis}${th.length<2?'<text x="60" y="282" text-anchor="middle">Awal (0)</text>':""}${sumbu}${isi}</svg></div><div class="wrap"><table><thead><tr><th>Tahun akademik</th>${tampil.map(x=>`<th>${x.nama}</th>`).join("")}</tr></thead><tbody>${th.map((t,i)=>`<tr><th>${t}</th>${tampil.map(x=>sel(x.v,i)).join("")}</tr>`).join("")}</tbody></table></div><small>Angka dalam kurung: selisih dengan tahun sebelumnya.</small>`:"<p>Semua garis disembunyikan.</p>")+(th.length<2?"<p><small>Baru ada data satu tahun akademik. Garis ditarik dari 0 sebagai titik awal, bukan data tahun sebelumnya.</small></p>":"");
+const isi=tampil.map(x=>`<polyline pathLength="1" fill="none" stroke="${x.w}" stroke-width="3" points="${th.length<2?"60,"+Y(0)+" ":""}${x.v.map((v,i)=>X(i)+","+Y(v)).join(" ")}"/>`+x.v.map((v,i)=>`<circle role="button" tabindex="0" aria-haspopup="dialog" aria-label="${x.nama} ${th[i]}: ${v}" data-t="${th[i]}" data-k="${x.k}" stroke="transparent" stroke-width="14" cx="${X(i)}" cy="${Y(v)}" r="${"TA "+th[i]==pilih?8:5}" fill="${x.w}"><title>${x.nama} ${th[i]}: ${v}</title></circle>`).join("")).join("");
+const sel=(v,i,k)=>{const d=i?v[i]-v[i-1]:0;return `<td role="button" tabindex="0" aria-haspopup="dialog" data-t="${th[i]}" data-k="${k}">${v[i]}${i?` <small>(${d>0?"+":""}${d})</small>`:""}</td>`};
+$("tren").innerHTML=`<h2>Perbandingan per tahun akademik</h2><small>Klik status untuk menampilkan atau menyembunyikan garisnya.</small><div class="leg">${seri.map(x=>`<button type="button" data-k="${x.k}" aria-pressed="${!sembunyi.has(x.k)}"><i style="background:${x.w}"></i>${x.nama}</button>`).join("")}</div>`+(tampil.length?`<small>Klik titik atau angka untuk melihat rincian.</small><div class="kanvas"><svg class="${gerak?"gerak":""}" viewBox="0 0 740 295" role="img" aria-label="Grafik garis jumlah mahasiswa per status tiap tahun akademik">${garis}${th.length<2?'<text x="60" y="282" text-anchor="middle">Awal (0)</text>':""}${sumbu}${isi}</svg></div><div class="wrap"><table><thead><tr><th>Tahun akademik</th>${tampil.map(x=>`<th>${x.nama}</th>`).join("")}</tr></thead><tbody>${th.map((t,i)=>`<tr><th>${t}</th>${tampil.map(x=>sel(x.v,i,x.k)).join("")}</tr>`).join("")}</tbody></table></div><small>Angka dalam kurung: selisih dengan tahun sebelumnya.</small>`:"<p>Semua garis disembunyikan.</p>")+(th.length<2?"<p><small>Baru ada data satu tahun akademik. Garis ditarik dari 0 sebagai titik awal, bukan data tahun sebelumnya.</small></p>":"");
 }
 $("tren").onclick=e=>{const b=e.target.closest("button[data-k]");if(!b)return;const k=b.dataset.k;sembunyi.has(k)?sembunyi.delete(k):sembunyi.add(k);tren();$("tren").querySelector(`[data-k="${k}"]`).focus()};
 const namaBeasiswa=r=>String(r.beasiswa||"").trim()||(r.k=="K"?"KIP/KIP-K":"");
@@ -334,8 +335,8 @@ if(!d.length)return $("bea").innerHTML=judul+(T?"<small>Belum ada data penerima 
 const persen=(n,dari)=>(dari?n/dari*100:0).toLocaleString("id",{maximumFractionDigits:1})+"%";
 const body=base.filter(r=>r.st!="D").length,aktif=d.filter(r=>r.st!="D").length,reg=d.filter(r=>r.k=="R").length;
 const angka=[["Total penerima",d.length],["Mahasiswa reguler",reg],["KIP/KIP-K",d.filter(r=>r.k=="K").length],["Dari student body",persen(aktif,body)]];
-const grafik=(nama,f)=>{const m=new Map();d.forEach(r=>{const k=String(f(r));m.set(k,(m.get(k)||0)+1)});const e=[...m].sort((a,b)=>a[0].localeCompare(b[0],"id",{numeric:true})),max=Math.max(...e.map(x=>x[1]));
-return `<h2>${nama}</h2><div class="histo">${e.map(([k,v])=>`<div><div class="tiang"><b>${v}<small>${persen(v,d.length)}</small></b><i style="height:${v/max*160}px;background:var(--blue)"></i></div><span>${aman_(k)}</span></div>`).join("")}</div>`};
+const grafik=(nama,f)=>{DG.bea[nama]={f,data:d};const m=new Map();d.forEach(r=>{const k=String(f(r));m.set(k,(m.get(k)||0)+1)});const e=[...m].sort((a,b)=>a[0].localeCompare(b[0],"id",{numeric:true})),max=Math.max(...e.map(x=>x[1]));
+return `<h2>${nama}</h2><div class="histo">${e.map(([k,v])=>`<div role="button" tabindex="0" aria-haspopup="dialog" data-g="${nama}" data-v="${aman_(k)}"><div class="tiang"><b>${v}<small>${persen(v,d.length)}</small></b><i style="height:${v/max*160}px;background:var(--blue)"></i></div><span>${aman_(k)}</span></div>`).join("")}</div>`};
 $("bea").innerHTML=judul+`<div class="row">${angka.map(([t,v])=>`<div class="ringkas"><b>${v}</b>${t}</div>`).join("")}</div>`+grafik("Menurut jenis beasiswa",namaBeasiswa)+grafik("Menurut prodi",r=>r.p)+grafik("Menurut angkatan",r=>r.ang)+`<h2>Daftar penerima</h2><div class="wrap"><table><thead><tr><th>No</th><th>NIM</th><th>Nama</th><th>Prodi</th><th>Semester</th><th>Kategori</th><th>Beasiswa</th><th>Status</th></tr></thead><tbody>${d.map((r,i)=>`<tr><td>${i+1}</td><td>${r.nim}</td><td>${r.nama}</td><td>${r.p}</td><td>${r.s}</td><td>${KAT[r.k]}</td><td>${aman_(namaBeasiswa(r))}</td><td>${ST[r.st]}</td></tr>`).join("")}</tbody></table></div>`}
 // ===== Grafik Prestasi dan Beasiswa dalam bentuk tab (termasuk tabel Daftar prestasi) =====
 const tabAktif={};
@@ -357,8 +358,9 @@ prestasi()}
 // ===== Statistik prestasi di halaman Prestasi =====
 function statPrestasi(d){
 const prodi=x=>(rows.find(r=>String(r.nim)==String(x.nim)&&r.ta==x.ta)||rows.find(r=>String(r.nim)==String(x.nim)))?.p||x.p||"Tidak diketahui";
-const grafik=(nama,f,data=d)=>{const m=new Map();data.forEach(x=>{const k=String(f(x)||"Belum diisi");m.set(k,(m.get(k)||0)+1)});const e=[...m].sort((a,b)=>a[0].localeCompare(b[0],"id",{numeric:true})),max=Math.max(...e.map(v=>v[1]));
-return `<h2>${nama}</h2><div class="histo">${e.map(([k,v])=>`<div><div class="tiang"><b>${v}</b><i style="height:${v/max*160}px;background:var(--blue)"></i></div><span>${aman_(k)}</span></div>`).join("")}</div>`};
+const grafik=(nama,f,data=d)=>{DG.pres[nama]={f,data};const m=new Map();data.forEach(x=>{const k=String(f(x)||"Belum diisi");m.set(k,(m.get(k)||0)+1)});const e=[...m].sort((a,b)=>a[0].localeCompare(b[0],"id",{numeric:true})),max=Math.max(...e.map(v=>v[1]));
+return `<h2>${nama}</h2><div class="histo">${e.map(([k,v])=>`<div role="button" tabindex="0" aria-haspopup="dialog" data-g="${nama}" data-v="${aman_(k)}"><div class="tiang"><b>${v}</b><i style="height:${v/max*160}px;background:var(--blue)"></i></div><span>${aman_(k)}</span></div>`).join("")}</div>`};
+DG.pres["Menurut jenis"]={f:x=>x.jenis,data:d};DG.pres["Menurut capaian"]={f:x=>x.capaian,data:d};
 return grafik("Per tahun akademik (semua periode)",x=>x.ta,PRES)+grafik("Menurut tingkat",x=>x.tingkat)+grafik("Menurut prodi",prodi)}
 function prestasi(){const T=$("t").value,admin=!$("adm-link").hidden;$("fpres").hidden=!admin||!T;$("pres").classList.toggle("kunci",!user);
 const mhs=new Map(rows.filter(r=>"TA "+r.ta==T).map(r=>[String(r.nim),r]));
@@ -478,11 +480,25 @@ $("ts").onclick=e=>{const b=e.target.closest("button");if(!b)return;$("v-status"
 const DIM={"Menurut status":r=>ST[r.st],"Menurut prodi":r=>r.p,"Menurut jenis kelamin":jkNama,"Menurut angkatan":r=>r.ang,"Menurut semester":r=>r.s,"Menurut kategori":r=>KAT[r.k]};
 const aman=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const persen=(a,b)=>(b?a/b*100:0).toLocaleString("id",{maximumFractionDigits:1})+"%";
-const buka=(g,v)=>{const x=statData.filter(r=>String(DIM[g](r))===v),el=$("ds");
-const rinci=Object.entries(DIM).filter(([n])=>n!==g).map(([n,f])=>{const m={};x.forEach(r=>{const k=f(r);m[k]=(m[k]||0)+1});
-return `<h3>${n}</h3>`+Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([k,j])=>`<div class="br"><span>${aman(k)}</span><span><i style="width:${j/x.length*100}%"></i></span><b>${j} <small style="display:inline">(${persen(j,x.length)})</small></b></div>`).join("")}).join("");
-el.classList.remove("keluar");el.innerHTML=`<button type="button" class="tutup" data-tutup>Tutup ✕</button><div class="kotak"><div class="isi-ds"><header><div><small>${g}, ${aman($("t").value)}</small><h2 id="ds-judul">${aman(v)}</h2></div></header>
-<p><span class="angka">${x.length}</span> mahasiswa, ${persen(x.length,statData.length)} dari ${statData.length}</p>${x.length?rinci:"<small>Tidak ada mahasiswa pada kelompok ini.</small>"}</div></div>`;el.showModal();el.querySelector(".kotak").scrollTop=0};
+const tampilkan=(kecil,judul,x,total,satuan,dims,tambahan="")=>{const el=$("ds");
+const rinci=dims.map(([n,f])=>{const m=new Map();x.forEach(r=>{const k=String(f(r)||"Belum diisi");m.set(k,(m.get(k)||0)+1)});if(m.size==1&&m.has("Belum diisi"))return"";
+return `<h3>${n}</h3>`+[...m].sort((a,b)=>b[1]-a[1]).map(([k,j])=>`<div class="br"><span>${aman(k)}</span><span><i style="width:${j/x.length*100}%"></i></span><b>${j} <small style="display:inline">(${persen(j,x.length)})</small></b></div>`).join("")}).join("");
+el.classList.remove("keluar");el.innerHTML=`<button type="button" class="tutup" data-tutup>Tutup ✕</button><div class="kotak"><div class="isi-ds"><header><div><small>${aman(kecil)}</small><h2 id="ds-judul">${aman(judul)}</h2></div></header>
+<p><span class="angka">${x.length}</span> ${satuan}${total?`, ${persen(x.length,total)} dari ${total}`:""}</p>${tambahan}${x.length?rinci:"<small>Tidak ada data pada kelompok ini.</small>"}</div></div>`;el.showModal();el.querySelector(".kotak").scrollTop=0};
+const buka=(g,v,sec="grafik")=>{const T=$("t").value;
+if(sec=="grafik")return tampilkan(`${g}, ${T}`,v,statData.filter(r=>String(DIM[g](r))===v),statData.length,"mahasiswa",Object.entries(DIM).filter(([n])=>n!==g));
+const{f,data}=DG[sec][g],x=data.filter(r=>String(f(r)||"Belum diisi")===v),semua=sec=="pres"&&data===PRES;
+let dims=Object.entries(DG[sec]).filter(([n,o])=>n!==g&&(o.data===data||semua)&&!(semua&&o.data===data)).map(([n,o])=>[n,o.f]);
+if(sec=="bea")dims.push(["Menurut semester",r=>r.s],["Menurut kategori",r=>KAT[r.k]],["Menurut status",r=>ST[r.st]]);
+tampilkan(semua?g:`${g}, ${T}`,v,x,data.length,sec=="bea"?"penerima":"prestasi",dims)};
+const bukaTren=(t,k)=>{const[,nama,,f]=SERI.find(x=>x[0]==k),pilih=r=>f?f(r):r.st==k;
+const th=[...new Set(rows.map(r=>String(r.ta)))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true})),i=th.indexOf(t),semua=rows.filter(r=>String(r.ta)==t),x=semua.filter(pilih);
+const beda=i>0?x.length-rows.filter(r=>String(r.ta)==th[i-1]).filter(pilih).length:null;
+tampilkan("TA "+t,nama,x,semua.length,"mahasiswa",Object.entries(DIM).filter(([n])=>k=="SB"||k=="D"||n!="Menurut status").filter(([n])=>!(k=="D"&&n=="Menurut status")),beda===null?"":`<p><small>${beda>0?"Naik "+beda:beda<0?"Turun "+-beda:"Tetap"} dibanding TA ${aman(th[i-1])}.</small></p>`)};
+for(const[id,aksi]of[["bea",a=>buka(a.dataset.g,a.dataset.v,"bea")],["pres",a=>buka(a.dataset.g,a.dataset.v,"pres")],["tren",a=>bukaTren(a.dataset.t,a.dataset.k)]]){
+const cari=e=>e.target.closest(id=="tren"?"[data-t]":"[data-g]");
+$(id).addEventListener("click",e=>{const a=cari(e);if(a)aksi(a)});
+$(id).addEventListener("keydown",e=>{const a=cari(e);if(a&&(e.key=="Enter"||e.key==" ")){e.preventDefault();aksi(a)}})}
 const tutup=()=>{const el=$("ds");if(!el.open||el.classList.contains("keluar"))return;el.classList.add("keluar");setTimeout(()=>{el.close();el.classList.remove("keluar")},300)};
 const G=$("grafik");
 G.addEventListener("click",e=>{const a=e.target.closest("[data-g]");if(a)return buka(a.dataset.g,a.dataset.v);
