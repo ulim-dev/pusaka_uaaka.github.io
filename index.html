@@ -1069,4 +1069,16 @@ c.querySelector("strong").textContent=nama;c.querySelector("small").textContent=
 
 if(sb)sb.auth.onAuthStateChange((ev,ses)=>{$("profil").hidden=$("cari-sk").hidden=!ses;if(ses)profil(ses.user);if(!ses){$("akun").close();ke++;kotak.value="";hasil.textContent="";$("rw").textContent=""}else setTimeout(riwayat);if(ev=="SIGNED_OUT"||(!ses&&location.hash.startsWith("#admin")))location.hash="#beranda";if(ev=="PASSWORD_RECOVERY")setTimeout(()=>buka(true))});}
 </script>
+<style>
+dialog.luar{background:none!important;border:0!important;padding:0!important;box-shadow:none!important;overflow:visible!important;max-height:96dvh}
+dialog.luar>.tutup-luar{display:flex;align-items:center;gap:6px;flex:none;width:auto;margin:0 0 10px auto;padding:8px 18px;border:1px solid #f2c53d;border-radius:999px;background:#f2c53d;color:#14203c;font:700 1rem system-ui,sans-serif;cursor:pointer}
+dialog.luar>.kotak{box-sizing:border-box;max-height:calc(96dvh - 56px);overflow:auto;border:1px solid var(--line);border-top:5px solid #f2c53d;border-radius:14px;background:var(--card);color:var(--ink)}
+#about>.kotak,#sandi>.kotak,#dmhs>.kotak{padding:20px}#dmhs>.kotak{background:var(--bg)}
+#doc>.kotak{display:flex;flex-direction:column;flex:1;min-height:0}
+#about .kotak>form,#dx,#lc,#abatal,#sandi form>[type=button]{display:none!important}
+</style>
+<script>
+for(const id of ["about","doc","login","sandi","dmhs"]){const d=$(id),kotak=document.createElement("div"),x=document.createElement("button");
+kotak.className="kotak";kotak.append(...d.childNodes);x.type="button";x.className="tutup-luar";x.textContent="Tutup ✕";x.onclick=()=>d.close();d.classList.add("luar");d.append(x,kotak)}
+</script>
 </body></html>
