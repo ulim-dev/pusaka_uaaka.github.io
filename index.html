@@ -316,7 +316,7 @@ main:has(>#v-beranda:not([hidden])){max-width:1300px;display:flex;flex-direction
 #fkal label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9rem}#fkal input,#fkal select{width:100%;min-width:0;height:42px;background:var(--bg);font-weight:400}
 #fkal .aksi-kal{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
 @media(max-width:560px){#fkal{grid-template-columns:1fr}}
-#sibuk{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-align:center;padding:28px 32px;width:min(340px,90vw)}#sibuk::backdrop{background:#0009}#sibuk .pasir svg{width:72px;height:72px}#sibuk p{margin:14px 0 6px;font-weight:700}#sibuk small{display:block}#sibuk button{margin-top:16px}
+#sibuk{position:fixed;inset:0;margin:auto;height:fit-content;max-height:80vh;width:min(420px,calc(100vw - 32px));border:1px solid var(--line);border-radius:18px;padding:28px 24px;background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0008;text-align:center}#sibuk::backdrop{background:#0009;backdrop-filter:blur(3px)}#sibuk .pasir svg{width:72px;height:72px}#sibuk p{margin:14px 0 6px;font-weight:700}#sibuk small{display:block}#sibuk button{margin-top:16px}
 .kal-alat{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px}#kal-adm input[type=checkbox]{width:auto;display:inline;margin-right:6px}
 #kal-draf:empty{display:none}#kal-draf>button{margin:10px}#kal-adm>p{padding:0 12px}
 #kal-draf textarea,#kal-draf input,#kal-draf select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}#kal-draf textarea{min-width:200px}
