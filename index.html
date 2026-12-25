@@ -316,13 +316,14 @@ main:has(>#v-beranda:not([hidden])){max-width:1300px;display:flex;flex-direction
 #fkal label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9rem}#fkal input,#fkal select{width:100%;min-width:0;height:42px;background:var(--bg);font-weight:400}
 #fkal .aksi-kal{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
 @media(max-width:560px){#fkal{grid-template-columns:1fr}}
+#sibuk{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-align:center;padding:28px 32px;width:min(340px,90vw)}#sibuk::backdrop{background:#0009}#sibuk .pasir svg{width:72px;height:72px}#sibuk p{margin:14px 0 6px;font-weight:700}#sibuk small{display:block}#sibuk button{margin-top:16px}
 .kal-alat{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px}#kal-adm input[type=checkbox]{width:auto;display:inline;margin-right:6px}
 #kal-draf:empty{display:none}#kal-draf>button{margin:10px}#kal-adm>p{padding:0 12px}
 #kal-draf textarea,#kal-draf input,#kal-draf select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}#kal-draf textarea{min-width:200px}
-#toast i.pasir{background:none;color:var(--ink)}#toast .pasir svg{width:28px;height:28px;animation:balik-jam 2.4s ease-in-out infinite}
-#toast .pasir .kaca{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}#toast .pasir .atas,#toast .pasir .bawah{fill:#f2c53d}
-#toast .pasir .atas{transform-origin:12px 11px;animation:pasir-turun 2.4s linear infinite}#toast .pasir .bawah{transform-origin:12px 18px;animation:pasir-naik 2.4s linear infinite}
-#toast .pasir .alir{stroke:#f2c53d;stroke-width:1.2;stroke-dasharray:1.5 1.5;animation:pasir-alir 2.4s linear infinite}
+#toast i.pasir{background:none;color:var(--ink)}:is(#toast,#sibuk) .pasir svg{width:28px;height:28px;animation:balik-jam 2.4s ease-in-out infinite}
+:is(#toast,#sibuk) .pasir .kaca{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}:is(#toast,#sibuk) .pasir .atas,:is(#toast,#sibuk) .pasir .bawah{fill:#f2c53d}
+:is(#toast,#sibuk) .pasir .atas{transform-origin:12px 11px;animation:pasir-turun 2.4s linear infinite}:is(#toast,#sibuk) .pasir .bawah{transform-origin:12px 18px;animation:pasir-naik 2.4s linear infinite}
+:is(#toast,#sibuk) .pasir .alir{stroke:#f2c53d;stroke-width:1.2;stroke-dasharray:1.5 1.5;animation:pasir-alir 2.4s linear infinite}
 @keyframes balik-jam{0%,75%{transform:rotate(0)}100%{transform:rotate(180deg)}}
 @keyframes pasir-turun{0%{transform:scale(1)}75%,100%{transform:scale(0)}}@keyframes pasir-naik{0%{transform:scale(0)}75%,100%{transform:scale(1)}}
 @keyframes pasir-alir{0%{opacity:1;stroke-dashoffset:0}72%{opacity:1;stroke-dashoffset:-18}75%,100%{opacity:0;stroke-dashoffset:-18}}
@@ -413,7 +414,17 @@ const pdfUrl=async f=>{const{data,error}=await sb.storage.from(BUCKET).createSig
 // notifikasi popup
 let waktuToast;
 const JAM_PASIR='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="atas" d="M8 6h8l-4 5z"/><path class="bawah" d="M8 18h8l-4-5z"/><path class="alir" d="M12 11v7"/><path class="kaca" d="M6 2.5h12M6 21.5h12M7 3c0 5 3.5 6.500 4 9-.5 2.500-4 4-4 9M17 3c0 5-3.500 6.500-4 9 .5 2.500 4 4 4 9"/></svg>';
-function notif(t){let el=document.getElementById("toast");
+// popup di tengah layar: mengunci halaman selama proses berjalan
+let terkunci=null;
+const tahanTutup=e=>{e.preventDefault();e.returnValue=""};
+function kunci(t,batal){bukaKunci();document.getElementById("toast")?.matches(":popover-open")&&document.getElementById("toast").hidePopover();
+const d=document.createElement("dialog");d.id="sibuk";d.setAttribute("aria-labelledby","sibuk-teks");
+d.innerHTML='<div class="pasir">'+JAM_PASIR+'</div><p id="sibuk-teks" role="status"></p><small>Mohon tunggu, jangan tutup atau muat ulang halaman.</small>'+(batal?'<button type="button">Hentikan</button>':"");
+d.querySelector("p").textContent=t;if(batal)d.querySelector("button").onclick=()=>{bukaKunci();batal()};
+d.oncancel=e=>e.preventDefault();d.onclose=()=>{if(terkunci===d)d.showModal()};
+terkunci=d;document.body.append(d);d.showModal();addEventListener("beforeunload",tahanTutup)}
+function bukaKunci(){const d=terkunci;if(!d)return;terkunci=null;d.close();d.remove();removeEventListener("beforeunload",tahanTutup)}
+function notif(t){if(terkunci&&/…/.test(t)&&!/gagal/i.test(t)){terkunci.querySelector("p").textContent=t;return}let el=document.getElementById("toast");
 if(!el){el=document.createElement("div");el.id="toast";el.popover="manual";el.setAttribute("role","status");el.innerHTML='<i></i><span></span><button type="button" aria-label="Tutup">×</button>';document.body.append(el);el.lastChild.onclick=()=>el.hidePopover()}
 clearTimeout(waktuToast);if(el.matches(":popover-open")){if(/…/.test(t)&&el.firstChild.classList.contains("pasir")){el.children[1].textContent=t;return}el.hidePopover()}if(!t)return;
 const[ikon,warna]=/gagal|tidak bisa|tidak terhapus|jangan/i.test(t)?["!","#d64545"]:/…/.test(t)?["⏳","var(--blue)"]:/perhatian|belum|pilih|manual|tunggu|dihentikan/i.test(t)?["!","#c98a00"]:["✓","#22915a"];
@@ -908,7 +919,7 @@ await muat();
 return` ${n} data mahasiswa diperbarui.`+(asing.length?` NIM tidak dikenal: ${asing.join(", ")}.`:"")+(galat.length?" Gagal sebagian: "+galat.join("; "):"")}
 async function bacaSK(){const n=++bacaKe,file=fsk.elements.pdf.files[0],id=fsk.elements.id.value;if(!file||!id)return;
 const K=["nomor","tanggal"],awal=K.map(k=>fsk.elements[k].value),basi=()=>n!==bacaKe||fsk.elements.pdf.files[0]!==file||fsk.elements.id.value!==id;
-membaca=true;$("stop-baca").hidden=false;$("nim-sk").value="";cekNim();pesan("Membaca PDF… (versi 4)");$("lihat-teks").hidden=true;
+membaca=true;$("stop-baca").hidden=false;$("nim-sk").value="";cekNim();kunci("Membaca PDF…",()=>$("stop-baca").click());$("lihat-teks").hidden=true;
 try{let hal=await teksPdf(file);if(basi())return;
 const awalan=polaSK(hal.join("\n"));
 if(!awalan.nomor||!awalan.tanggal)hal=await ocrPdf(file,basi);
@@ -933,7 +944,7 @@ const m=semua.match(/semester\s+(ganjil|genap)[\s\S]{0,25}?(20\d\d)\s*\/\s*(20\d
 if(m&&!(pilih.includes(m[2]+"/"+m[3])&&pilih.toLowerCase().includes(m[1].toLowerCase())))return pesan(`PERHATIAN: SK ini menyebut semester ${m[1]} ${m[2]}/${m[3]}, tetapi TA yang dipilih ${pilih}. Ganti TA sebelum menyimpan.`);
 pesan(kosong.length?"Belum terbaca: "+kosong.join(", ")+". Lengkapi manual lalu klik Simpan SK.":"Terisi otomatis. Periksa dulu, lalu klik Simpan SK.")}
 catch(e){console.error(e);if(!basi())pesan("PDF tidak bisa dibaca. Isi manual.")}
-finally{if(n===bacaKe){membaca=false;$("stop-baca").hidden=true}}}
+finally{if(n===bacaKe){membaca=false;$("stop-baca").hidden=true;bukaKunci()}}}
 const kartuDari=e=>e.target.closest("[data-sk-id]"),sorot=x=>$("psk").querySelectorAll("[data-sk-id]").forEach(c=>c.classList.toggle("seret",c==x));
 $("psk").addEventListener("click",e=>{const c=kartuDari(e);if(!c)return;const id=c.dataset.skId;if(id==fsk.elements.id.value&&fsk.elements.pdf.files.length)return;fsk.elements.pdf.value="";pilihSK(id)});
 $("psk").addEventListener("dragover",e=>{e.preventDefault();sorot(kartuDari(e))});
@@ -1022,7 +1033,7 @@ if(o.ta)o.ta=o.ta.replace(/^TA\s+/i,"");return o}
 async function impor(file){const info=(t,proses)=>{$("imsg").textContent=t;notif(proses?t:"")};
 if(!file)return;if(!/\.(xlsx|xls|csv)$/i.test(file.name))return info("Pilih file .xlsx, .xls, atau .csv.");
 if(!window.XLSX)return info("Pembaca Excel gagal dimuat. Periksa koneksi lalu muat ulang halaman.");
-try{info("Membaca file…",true);await new Promise(ok=>setTimeout(ok,50));
+try{kunci("Membaca file…");info("Membaca file…",true);await new Promise(ok=>setTimeout(ok,50));
 const wb=/\.csv$/i.test(file.name)?XLSX.read((await file.text()).replace(/^\uFEFF/,""),{type:"string",raw:true}):XLSX.read(await file.arrayBuffer(),{type:"array"});
 const data=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""}).map(bacaBaris);
 const peta=new Map(),lewat=[],daftar=daftarTA();
@@ -1042,14 +1053,15 @@ else if(["ang","nama","p","s"].some(k=>!o[k]))lewat.push(no+": Angkatan, Nama, P
 else baru.push({k:"R",st:"A",jk:"",sk:"",...o})}
 const catatan=lewat.length?` ${lewat.length} baris dilewati (${lewat.slice(0,3).join("; ")}${lewat.length>3?"; dan lainnya":""}).`:"";
 if(!baru.length&&!ubah.length)return info("Tidak ada data yang bisa diimpor."+catatan);
-info(catatan.trim());
+info(catatan.trim());bukaKunci();
 if(!await tanya(`Impor ${file.name}: ${baru.length} data baru, ${ubah.length} diperbarui, ${lewat.length} dilewati. Lanjutkan?`))return;
+kunci("Menyimpan…");
 let ok=0,diproses=0;const galat=[],total=baru.length+ubah.length,maju=()=>info(`Menyimpan ${diproses} dari ${total} data…`,true);maju();
 for(let i=0;i<baru.length;i+=500){const{data:d,error}=await sb.from("mahasiswa").insert(baru.slice(i,i+500)).select();if(error)galat.push(error.message);else ok+=d.length;diproses+=Math.min(500,baru.length-i);maju()}
 for(const[id,o]of ubah){const{data:d,error}=await sb.from("mahasiswa").update(o).eq("id",id).select();if(error)galat.push(error.message);else ok+=d.length;diproses++;maju()}
 info("Memuat ulang data…",true);await cari();await muat();
 const hasilAkhir=`${ok} dari ${baru.length+ubah.length} data tersimpan.${catatan}${galat.length?" Gagal: "+galat[0]:""}`;info(hasilAkhir);pesan(hasilAkhir)
-}catch(err){info("File gagal diproses: "+err.message)}}
+}catch(err){info("File gagal diproses: "+err.message)}finally{bukaKunci()}}
 const zona=$("zona"),fimpor=$("fimpor");
 zona.onclick=()=>fimpor.click();zona.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();fimpor.click()}};
 fimpor.onchange=()=>{impor(fimpor.files[0]);fimpor.value=""};
@@ -1185,9 +1197,9 @@ const d=terlihat(),ada=new Set(d.map(x=>String(x.id)));for(const id of dipilih)i
 $("kal-adm").innerHTML=data.length?`<div class="kal-alat"><select data-saring aria-label="Saring tahun akademik"><option value="">Semua tahun akademik</option>${semuaTA.map(t=>`<option${t==saringTA?" selected":""}>${e(t)}</option>`).join("")}</select><label><input type="checkbox" data-semua${dipilih.size&&dipilih.size==d.length?" checked":""}> Pilih semua</label><button type="button" data-hapus="pilih"${dipilih.size?"":" disabled"}>Hapus terpilih (${dipilih.size})</button><button type="button" data-hapus="semua">Hapus semua (${d.length})</button></div>`+tabel(d,true):"<p>Belum ada kegiatan.</p>"};
 const hapusBanyak=async ids=>{if(!ids.length)return;
 if(!await tanya(`Hapus ${ids.length} kegiatan${saringTA?" TA "+saringTA:""}? Data yang dihapus tidak bisa dikembalikan.`))return;
-let n=0,galatHapus="";for(let i=0;i<ids.length;i+=100){info.textContent=`Menghapus ${i} dari ${ids.length} kegiatan…`;
+let n=0,galatHapus="";kunci("Menghapus…");try{for(let i=0;i<ids.length;i+=100){info.textContent=`Menghapus ${i} dari ${ids.length} kegiatan…`;
 const{data:h,error}=await sb.from("kalender_akademik").delete().in("id",ids.slice(i,i+100)).select();if(error){galatHapus=error.message;break}n+=h.length}
-dipilih.clear();await muatK();
+dipilih.clear();await muatK()}finally{bukaKunci()}
 info.textContent=n==ids.length?`${n} kegiatan terhapus.`:`Gagal menghapus sebagian: ${n} dari ${ids.length} terhapus. ${galatHapus||"Tidak ada izin."}`};
 $("kal-adm").onchange=ev=>{const t=ev.target;if(t.matches("[data-saring]")){saringTA=t.value;dipilih.clear()}
 else if(t.matches("[data-semua]")){dipilih.clear();if(t.checked)terlihat().forEach(x=>dipilih.add(String(x.id)))}
@@ -1197,20 +1209,24 @@ const thnTA=t=>(String(t).match(/\d{4}\/\d{4}/)||[String(t)])[0],semTgl=d=>{cons
 const semesterKini=()=>{const d=new Date(),m=d.getMonth(),y=d.getFullYear()-(m<8?1:0);return `${y}/${y+1} ${m>=8||m<2?"Ganjil":"Genap"}`};
 const isiTAK=()=>{const asal=[...taDb,...data.map(x=>x.ta),...TA_DB,...rows.map(r=>String(r.ta)),...SK.map(x=>x[5]),semesterKini()];
 const ta=[...new Set(asal.map(thnTA))].sort().reverse(),opsi=ta.map(x=>`<option>${e(x)}</option>`).join("");
-for(const el of [pilih,f.elements.ta]){const lama=el.value;el.innerHTML=opsi;el.value=ta.includes(lama)?lama:thnTA(semesterKini())}tampil()};
+const lama=pilih.value;pilih.innerHTML=opsi;pilih.value=ta.includes(lama)?lama:thnTA(semesterKini());
+// pilihan di formulir sama persis dengan daftar di menu TA admin
+const menu=[...new Set([...taDb,...daftarTA()])].filter(Boolean).sort((a,b)=>String(b).localeCompare(String(a),"id",{numeric:true})),lamaF=f.elements.ta.value;
+f.elements.ta.innerHTML=(menu.length?menu:[semesterKini()]).map(x=>`<option>${e(x)}</option>`).join("");pilihTA(lamaF||semesterKini());tampil()};
+const pilihTA=t=>{const o=[...f.elements.ta.options].map(x=>x.value);f.elements.ta.value=o.includes(t)?t:o.find(x=>thnTA(x)==thnTA(t))||o[0]||""};
 window.isiTAKal=isiTAK;
 const muatK=async()=>{if(!sb)return;const[k,t]=await Promise.all([sb.from("kalender_akademik").select("*").order("mulai"),sb.from("tahun_akademik").select("ta")]);
 galat=k.error?"Kalender gagal dimuat ("+k.error.message+")":"";data=k.data||[];
 taDb=(t.data||[]).map(x=>x.ta);isiTAK();tampil()};
 pilih.onchange=tampil;
-f.onsubmit=async ev=>{ev.preventDefault();const o=Object.fromEntries(new FormData(f)),id=o.id;delete o.id;o.selesai=o.selesai||null;o.ta=`${o.ta} ${semTgl(o.mulai)}`;o.kegiatan=o.kegiatan.trim();
+f.onsubmit=async ev=>{ev.preventDefault();const o=Object.fromEntries(new FormData(f)),id=o.id;delete o.id;o.selesai=o.selesai||null;if(!/ganjil|genap/i.test(o.ta))o.ta=`${o.ta} ${semTgl(o.mulai)}`;o.kegiatan=o.kegiatan.trim();
 if(o.selesai&&o.selesai<o.mulai)return info.textContent="Perhatian: tanggal selesai lebih awal dari tanggal mulai.";
 if(id){const lama=data.find(x=>x.id==id);if(lama&&(lama.mulai!=o.mulai||(lama.selesai||null)!=o.selesai))o.waktu=null}
 const q=sb.from("kalender_akademik"),{data:h,error}=await(id?q.update(o).eq("id",id):q.insert(o)).select();
 if(error||!h.length)return info.textContent="Gagal menyimpan: "+(error?.message||"tidak ada izin.");f.reset();info.textContent="Tersimpan.";muatK()};
-f.onreset=()=>{f.elements.id.value="";info.textContent="";setTimeout(()=>{f.elements.ta.value=thnTA(semesterKini())})};
+f.onreset=()=>{f.elements.id.value="";info.textContent="";setTimeout(()=>pilihTA(semesterKini()))};
 $("kal-adm").onclick=async ev=>{const b=ev.target.closest("button");if(!b)return;if(b.dataset.hapus)return hapusBanyak(b.dataset.hapus=="semua"?terlihat().map(x=>x.id):terlihat().filter(x=>dipilih.has(String(x.id))).map(x=>x.id));const x=data.find(x=>x.id==(b.dataset.ubah||b.dataset.buang));if(!x)return;
-if(b.dataset.ubah){for(const k of ["id","kegiatan","mulai","selesai"])f.elements[k].value=x[k]??"";f.elements.ta.value=thnTA(x.ta);f.scrollIntoView();return}
+if(b.dataset.ubah){for(const k of ["id","kegiatan","mulai","selesai"])f.elements[k].value=x[k]??"";pilihTA(x.ta);f.scrollIntoView();return}
 if(!confirm(`Hapus kegiatan "${x.kegiatan}"?`))return;const{data:h,error}=await sb.from("kalender_akademik").delete().eq("id",x.id).select();
 info.textContent=error||!h.length?"Gagal menghapus: "+(error?.message||"tidak ada izin."):"Terhapus.";muatK()};
 // ----- buat dari PDF SK Kaldik: garis tabel dicari, lalu tiap sel dibaca OCR -----
@@ -1248,7 +1264,7 @@ const teksSel=(kata,r)=>{const isi=kata.filter(k=>{const x=k.x+k.w/2,y=k.y-k.h*.
 for(const k of isi){const g=baris[baris.length-1];g&&k.y-g[0].y<k.h*.6?g.push(k):baris.push([k])}
 return baris.map(g=>g.sort((a,b)=>a.x-b.x).map((k,i)=>(i&&k.x-g[i-1].x-g[i-1].w>k.h*.15?" ":"")+k.s).join("")).join("\n").replace(/\n(?!\s*(?:[-•]|\d{1,2}[.)]\s|[a-z][.)]\s))/g," ").replace(/[ \t]+/g," ")};
 let sibuk=false;const zonaK=$("kal-zona");
-const bacaKaldik=async file=>{if(!file||sibuk)return;if(!/\.pdf$/i.test(file.name))return info.textContent="Pilih file PDF.";sibuk=true;zonaK.classList.add("sibuk");const thn=(f.elements.ta.value.match(/\d{4}\/\d{4}/)||[""])[0];let w;draf=[];wadah.textContent="";info.textContent="Menyiapkan pembaca…";
+const bacaKaldik=async file=>{if(!file||sibuk)return;if(!/\.pdf$/i.test(file.name))return info.textContent="Pilih file PDF.";sibuk=true;zonaK.classList.add("sibuk");const thn=(f.elements.ta.value.match(/\d{4}\/\d{4}/)||[""])[0];let w;draf=[];wadah.textContent="";kunci("Menyiapkan pembaca…");
 try{pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let kepala=0,ta="";pakaiOcr=false;
 const ocr=async()=>{if(!w){w=await Tesseract.createWorker("ind");await w.setParameters({tessedit_pageseg_mode:"6"})}pakaiOcr=true;return w};
 for(let n=1;n<=pdf.numPages;n++){const hal=await pdf.getPage(n),vp=hal.getViewport({scale:1700/hal.getViewport({scale:1}).width}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;await hal.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
@@ -1258,7 +1274,7 @@ let besar;if(!digital){const v2=hal.getViewport({scale:vp.scale*2});besar=docume
 if(!ta){ta=((digital?kata.map(k=>k.s).join(" "):(await (await ocr()).recognize(c)).data.text).match(/20\d\d\s*\/\s*20\d\d/)||[""])[0].replace(/\s/g,"")||(n==pdf.numPages?thn:"")}
 const taPakai=ta||thn;const baris=selTabel(c,185);for(const r of selTabel(c,130))if(!baris.some(a=>Math.abs(a[0].top-r[0].top)<20))baris.push(r);baris.sort((a,b)=>a[0].top-b[0].top);for(let i=0;i<baris.length;i++){info.textContent=`Membaca halaman ${n}/${pdf.numPages}, baris ${i+1}/${baris.length}…`;const isi=[];for(const r of baris[i].slice(1))isi.push((digital?teksSel(kata,r):(await (await ocr()).recognize(potongSel(besar,r))).data.text).trim().replace(/\s*\n\s*/g,isi.length?"; ":" "));
 const[waktu,kegiatan,pelaksana]=isi;if(/kegiat/i.test(kegiatan)&&kegiatan.length<14){kepala++;continue}if(!kegiatan)continue;let[mulai,selesai,tebak]=uraiTgl(waktu,taPakai);if(mulai&&!taPakai.includes(mulai.slice(0,4)))mulai=selesai="";draf.push({tebak,ta:taPakai,waktu,mulai,selesai,kegiatan,pelaksana:pelaksana.replace(/;/g,",")})}}
-tampilDraf()}catch(err){info.textContent="Gagal membaca PDF: "+err.message}finally{w?.terminate();sibuk=false;zonaK.classList.remove("sibuk")}};
+tampilDraf()}catch(err){info.textContent="Gagal membaca PDF: "+err.message}finally{bukaKunci();w?.terminate();sibuk=false;zonaK.classList.remove("sibuk")}};
 $("kal-pdf").onchange=ev=>{const file=ev.target.files[0];ev.target.value="";bacaKaldik(file)};
 {const pk=$("pkal"),adaFile=ev=>[...ev.dataTransfer.types].includes("Files");
 pk.ondragover=ev=>{if(!adaFile(ev))return;ev.preventDefault();zonaK.classList.add("seret")};
@@ -1269,10 +1285,10 @@ wadah.innerHTML=draf.length?`<table><thead><tr><th>Waktu di SK</th><th>Mulai dan
 wadah.oninput=ev=>{const tr=ev.target.closest("tr[data-i]");if(tr)draf[tr.dataset.i][ev.target.name]=ev.target.value};
 wadah.onclick=async ev=>{const b=ev.target.closest("button");if(!b)return;if("lepas" in b.dataset){draf.splice(b.closest("tr").dataset.i,1);return tampilDraf()}
 const kurang=draf.filter(x=>!x.mulai||(x.selesai&&x.selesai<x.mulai)).length;if(kurang)return info.textContent=`${kurang} baris tanggalnya belum benar.`;
-const ta=[...new Set(draf.map(x=>thnTA(x.ta)))];if(!confirm(`Simpan ${draf.length} kegiatan? Seluruh kalender ${ta.join(" dan ")} yang lama akan diganti.`))return;b.disabled=true;
-const lama=data.filter(x=>ta.includes(thnTA(x.ta))).map(x=>x.id),{error}=await sb.from("kalender_akademik").insert(draf.map(({tebak,...x})=>({...x,waktu:pakaiOcr?null:x.waktu,ta:`${thnTA(x.ta)} ${semTgl(x.mulai)}`,selesai:x.selesai||null})));
+const ta=[...new Set(draf.map(x=>thnTA(x.ta)))];if(!confirm(`Simpan ${draf.length} kegiatan? Seluruh kalender ${ta.join(" dan ")} yang lama akan diganti.`))return;b.disabled=true;kunci("Menyimpan kalender…");
+try{const lama=data.filter(x=>ta.includes(thnTA(x.ta))).map(x=>x.id),{error}=await sb.from("kalender_akademik").insert(draf.map(({tebak,...x})=>({...x,waktu:pakaiOcr?null:x.waktu,ta:`${thnTA(x.ta)} ${semTgl(x.mulai)}`,selesai:x.selesai||null})));
 if(error){b.disabled=false;return info.textContent="Gagal menyimpan: "+error.message}
-const h=lama.length?await sb.from("kalender_akademik").delete().in("id",lama):{};draf=[];wadah.textContent="";info.textContent=h.error?"Tersimpan, tetapi data lama gagal dihapus: "+h.error.message:"Kalender tersimpan.";muatK()};
+const h=lama.length?await sb.from("kalender_akademik").delete().in("id",lama):{};draf=[];wadah.textContent="";info.textContent=h.error?"Tersimpan, tetapi data lama gagal dihapus: "+h.error.message:"Kalender tersimpan.";await muatK()}finally{bukaKunci()}};
 muatK();addEventListener("hashchange",()=>{if(/kalender/.test(location.hash))muatK()});}
 </script>
 </body></html>
