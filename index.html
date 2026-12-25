@@ -1190,13 +1190,25 @@ if(!confirm(`Hapus kegiatan "${x.kegiatan}"?`))return;const{data:h,error}=await 
 info.textContent=error||!h.length?"Gagal menghapus: "+(error?.message||"tidak ada izin."):"Terhapus.";muatK()};
 // ----- buat dari PDF SK Kaldik: garis tabel dicari, lalu tiap sel dibaca OCR -----
 const BL=["jan","feb","mar","apr","mei","jun","jul","ag","sep","ok","nov","des"],RM={i:1,ii:2,iii:3,iv:4,v:4,vi:4};
-const uraiTgl=w=>{const t=w.toLowerCase().replace(/s\/[d4]\s*/g,"- ").replace(/\(.*?(\)|$)/g," "),m=[...t.matchAll(/\b(jan|feb|mar|apr|mei|jun|jul|ag|sep|ok|nov|des)[a-z]*/g)];if(!m.length)return["",""];
+// nama bulan yang salah baca satu huruf (mis. "OUKt") diluruskan
+const NAMA_BLN="januari februari maret april mei juni juli agustus september oktober november desember jan feb mar apr jun jul agu agt sep okt nov des".split(" ");
+const miripSatu=(a,b)=>{if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]==b[i])i++;return a.slice(i+1)==b.slice(i+1)||a.slice(i+1)==b.slice(i)||a.slice(i)==b.slice(i+1)};
+const lurusBulan=k=>k.length<3||["dan","dgn","hari","sampai","minggu","tgl"].includes(k)||NAMA_BLN.includes(k)?k:NAMA_BLN.find(n=>miripSatu(k,n))||k;
+// hasil: [mulai, selesai, adaYangDitebak]
+const uraiTgl=(w,ta)=>{const[y1,y2]=(ta.match(/20\d\d/g)||[]).map(Number);let tebak=false;
+const t=w.toLowerCase().replace(/s\/[d4]\s*/g,"- ").replace(/\(.*?(\)|$)/g," ").replace(/0(?=[a-z]{2})/g,"o").replace(/[a-z]+/g,lurusBulan)
+.replace(/\b2[0o][0-9o]{2}\b/g,x=>{const n=+x.replace(/o/g,"0");if(!y1||n==y1||n==y2)return String(n);tebak=true;return" "});
+const m=[...t.matchAll(/\b(jan|feb|mar|apr|mei|jun|jul|ag|sep|ok|nov|des)[a-z]*/g)];if(!m.length)return["","",tebak];
 const g=t.match(/(?:minggu|mg)\s+([ivl1|]+)(?:\s*[-–—]\s*([ivl1|]+))?/),rm=x=>RM[x.replace(/[l1|]/g,"i")];
-const bag=(x,i)=>{const b=BL.indexOf(x[1]),th=+(t.slice(x.index).match(/20\d\d/)||t.match(/20\d\d/)||[0])[0],h=(t.slice(i?m[i-1].index+m[i-1][0].length:0,x.index).replace(/20\d\d|(minggu|mg)\s+\S+/g," ").match(/\d{1,2}/g)||[]).map(Number).filter(n=>n>0&&n<32);return{b,th,h,akhir:new Date(th,b+1,0).getDate()}};
-const p=m.map(bag),a=p[0],z=p[p.length-1],iso=(x,d)=>x.th?`${x.th}-${String(x.b+1).padStart(2,"0")}-${String(Math.min(d,x.akhir)).padStart(2,"0")}`:"";
+const bag=(x,i)=>{const b=BL.indexOf(x[1]);let th=+(t.slice(x.index).match(/20\d\d/)||t.match(/20\d\d/)||[0])[0];
+if(!th&&b!=7){th=(b>7?y1:y2)||0;tebak=true}
+const seg=t.slice(i?m[i-1].index+m[i-1][0].length:0,x.index).replace(/20\d\d|(minggu|mg)\s+\S+/g," ");
+// angka tercampur huruf (mis. "2u") tidak ditebak: tanggalnya dikosongkan
+const rusak=/\d[a-z]|(^|[^a-z])[a-z]\d/.test(seg),h=(seg.match(/\d{1,2}/g)||[]).map(Number).filter(n=>n>0&&n<32);return{b,th,h,rusak,akhir:new Date(th,b+1,0).getDate()}};
+const p=m.map(bag),a=p[0],z=p[p.length-1],iso=(x,d)=>x.th&&!x.rusak?`${x.th}-${String(x.b+1).padStart(2,"0")}-${String(Math.min(d,x.akhir)).padStart(2,"0")}`:"";
 let d1=a.h.length?Math.min(...a.h):1,d2=z.h.length?Math.max(...z.h):z.akhir;
 if(g&&rm(g[1])){d1=(rm(g[1])-1)*7+1;const k=(g[2]&&rm(g[2]))||rm(g[1]);d2=k>3?z.akhir:k*7}
-return[iso(a,d1),iso(z,d2)]};
+return[iso(a,d1),iso(z,d2),tebak]};
 const kelompok=a=>a.reduce((r,v)=>{const g=r[r.length-1];g&&v-g[1]<=4?g[1]=v:r.push([v,v]);return r},[]);
 const selTabel=(c,batas)=>{const W=c.width,H=c.height,px=c.getContext("2d").getImageData(0,0,W,H).data,gelap=(x,y)=>px[(y*W+x)*4]<batas;
 const datar=[];for(let y=4;y<H-4;y++){let run=0,maks=0,sela=0;for(let x=0;x<W;x++){let d=false;for(let k=-3;k<=3&&!d;k++)d=gelap(x,y+k);if(d){run+=1+sela;sela=0;if(run>maks)maks=run}else if(run&&++sela>6){run=0;sela=0}}if(maks>W*.35)datar.push(y)}
@@ -1204,6 +1216,7 @@ const y=kelompok(datar).map(g=>(g[0]+g[1])>>1),baris=[];
 for(let i=1;i<y.length;i++){const atas=y[i-1]+5,t=y[i]-5-atas;if(t<14)continue;const tegak=[];for(let x=3;x<W-3;x++){let n=0;for(let v=atas;v<atas+t;v++)if(gelap(x-2,v)||gelap(x-1,v)||gelap(x,v)||gelap(x+1,v)||gelap(x+2,v))n++;if(n>t*.93)tegak.push(x)}
 const x=kelompok(tegak),kol=[];for(let j=1;j<x.length;j++){const l=x[j][0]-x[j-1][1];if(l>W*.03)kol.push({left:x[j-1][1]+3,top:atas,width:l-6,height:t})}if(kol.length==4)baris.push(kol)}
 return baris};
+const potongSel=(besar,r)=>{const c=document.createElement("canvas"),p=24;c.width=r.width*2+p*2;c.height=r.height*2+p*2;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(besar,r.left*2,r.top*2,r.width*2,r.height*2,p,p,r.width*2,r.height*2);return c};
 let draf=[],pakaiOcr=false;const wadah=$("kal-draf");
 // ambil teks yang letaknya di dalam satu sel tabel
 const teksSel=(kata,r)=>{const isi=kata.filter(k=>{const x=k.x+k.w/2,y=k.y-k.h*.35;return x>=r.left-4&&x<=r.left+r.width+4&&y>=r.top-4&&y<=r.top+r.height+4}).sort((a,b)=>a.y-b.y),baris=[];
@@ -1216,9 +1229,10 @@ const ocr=async()=>{if(!w){w=await Tesseract.createWorker("ind");await w.setPara
 for(let n=1;n<=pdf.numPages;n++){const hal=await pdf.getPage(n),vp=hal.getViewport({scale:1700/hal.getViewport({scale:1}).width}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;await hal.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
 const kata=(await hal.getTextContent()).items.filter(i=>i.str.trim()).map(i=>{const m=pdfjsLib.Util.transform(vp.transform,i.transform);return{s:i.str,x:m[4],y:m[5],w:i.width*vp.scale,h:Math.hypot(m[2],m[3])}});
 const digital=kata.reduce((j,k)=>j+k.s.length,0)>100;
+let besar;if(!digital){const v2=hal.getViewport({scale:vp.scale*2});besar=document.createElement("canvas");besar.width=v2.width;besar.height=v2.height;await hal.render({canvasContext:besar.getContext("2d"),viewport:v2}).promise}
 if(!ta){ta=((digital?kata.map(k=>k.s).join(" "):(await (await ocr()).recognize(c)).data.text).match(/20\d\d\s*\/\s*20\d\d/)||[""])[0].replace(/\s/g,"")||(n==pdf.numPages?thn:"")}
-const taPakai=ta||thn;const baris=selTabel(c,185);for(const r of selTabel(c,130))if(!baris.some(a=>Math.abs(a[0].top-r[0].top)<20))baris.push(r);baris.sort((a,b)=>a[0].top-b[0].top);for(let i=0;i<baris.length;i++){info.textContent=`Membaca halaman ${n}/${pdf.numPages}, baris ${i+1}/${baris.length}…`;const isi=[];for(const r of baris[i].slice(1))isi.push((digital?teksSel(kata,r):(await (await ocr()).recognize(c,{rectangle:r})).data.text).trim().replace(/\s*\n\s*/g,isi.length?"; ":" "));
-const[waktu,kegiatan,pelaksana]=isi;if(/kegiat/i.test(kegiatan)&&kegiatan.length<14){kepala++;continue}if(!kegiatan)continue;let[mulai,selesai]=uraiTgl(waktu);if(mulai&&!taPakai.includes(mulai.slice(0,4)))mulai=selesai="";draf.push({ta:taPakai,waktu,mulai,selesai,kegiatan,pelaksana:pelaksana.replace(/;/g,",")})}}
+const taPakai=ta||thn;const baris=selTabel(c,185);for(const r of selTabel(c,130))if(!baris.some(a=>Math.abs(a[0].top-r[0].top)<20))baris.push(r);baris.sort((a,b)=>a[0].top-b[0].top);for(let i=0;i<baris.length;i++){info.textContent=`Membaca halaman ${n}/${pdf.numPages}, baris ${i+1}/${baris.length}…`;const isi=[];for(const r of baris[i].slice(1))isi.push((digital?teksSel(kata,r):(await (await ocr()).recognize(potongSel(besar,r))).data.text).trim().replace(/\s*\n\s*/g,isi.length?"; ":" "));
+const[waktu,kegiatan,pelaksana]=isi;if(/kegiat/i.test(kegiatan)&&kegiatan.length<14){kepala++;continue}if(!kegiatan)continue;let[mulai,selesai,tebak]=uraiTgl(waktu,taPakai);if(mulai&&!taPakai.includes(mulai.slice(0,4)))mulai=selesai="";draf.push({tebak,ta:taPakai,waktu,mulai,selesai,kegiatan,pelaksana:pelaksana.replace(/;/g,",")})}}
 tampilDraf()}catch(err){info.textContent="Gagal membaca PDF: "+err.message}finally{w?.terminate();sibuk=false;zonaK.classList.remove("sibuk")}};
 $("kal-pdf").onchange=ev=>{const file=ev.target.files[0];ev.target.value="";bacaKaldik(file)};
 {const pk=$("pkal"),adaFile=ev=>[...ev.dataTransfer.types].includes("Files");
@@ -1226,12 +1240,12 @@ pk.ondragover=ev=>{if(!adaFile(ev))return;ev.preventDefault();zonaK.classList.ad
 pk.ondragleave=ev=>{if(!pk.contains(ev.relatedTarget))zonaK.classList.remove("seret")};
 pk.ondrop=ev=>{if(!adaFile(ev))return;ev.preventDefault();zonaK.classList.remove("seret");bacaKaldik(ev.dataTransfer.files[0])};}
 const tampilDraf=()=>{info.textContent=draf.length?`${draf.length} kegiatan terbaca ${pakaiOcr?"lewat OCR karena PDF berupa scan":"langsung dari teks PDF"}. Cocokkan dengan PDF, perbaiki yang salah, lalu simpan.`:"Gagal: tabel tidak terbaca dari PDF ini.";
-wadah.innerHTML=draf.length?`<table><thead><tr><th>Waktu di SK</th><th>Mulai dan selesai</th><th>Kegiatan</th><th></th></tr></thead><tbody>${draf.map((x,i)=>`<tr data-i="${i}"${x.mulai?"":' style="background:#f2c53d40"'}><td><small>${e(thnTA(x.ta))}</small><textarea name="waktu" rows="2">${e(x.waktu)}</textarea></td><td><input type="date" name="mulai" value="${x.mulai}"><input type="date" name="selesai" value="${x.selesai}"></td><td><textarea name="kegiatan" rows="3">${e(x.kegiatan)}</textarea></td><td><button type="button" data-lepas>Buang</button></td></tr>`).join("")}</tbody></table><button type="button" data-simpan>Simpan semua</button>`:""};
+wadah.innerHTML=draf.length?`<table><thead><tr><th>Waktu di SK</th><th>Mulai dan selesai</th><th>Kegiatan</th><th></th></tr></thead><tbody>${draf.map((x,i)=>`<tr data-i="${i}"${x.mulai&&x.selesai&&!x.tebak?"":' style="background:#f2c53d40"'}><td><small>${e(thnTA(x.ta))}</small><textarea name="waktu" rows="2">${e(x.waktu)}</textarea>${x.tebak?"<small>Tahun dikoreksi otomatis, cek dengan PDF.</small>":""}</td><td><input type="date" name="mulai" value="${x.mulai}"><input type="date" name="selesai" value="${x.selesai}"></td><td><textarea name="kegiatan" rows="3">${e(x.kegiatan)}</textarea></td><td><button type="button" data-lepas>Buang</button></td></tr>`).join("")}</tbody></table><button type="button" data-simpan>Simpan semua</button>`:""};
 wadah.oninput=ev=>{const tr=ev.target.closest("tr[data-i]");if(tr)draf[tr.dataset.i][ev.target.name]=ev.target.value};
 wadah.onclick=async ev=>{const b=ev.target.closest("button");if(!b)return;if("lepas" in b.dataset){draf.splice(b.closest("tr").dataset.i,1);return tampilDraf()}
 const kurang=draf.filter(x=>!x.mulai||(x.selesai&&x.selesai<x.mulai)).length;if(kurang)return info.textContent=`${kurang} baris tanggalnya belum benar.`;
 const ta=[...new Set(draf.map(x=>thnTA(x.ta)))];if(!confirm(`Simpan ${draf.length} kegiatan? Seluruh kalender ${ta.join(" dan ")} yang lama akan diganti.`))return;b.disabled=true;
-const lama=data.filter(x=>ta.includes(thnTA(x.ta))).map(x=>x.id),{error}=await sb.from("kalender_akademik").insert(draf.map(x=>({...x,ta:`${thnTA(x.ta)} ${semTgl(x.mulai)}`,selesai:x.selesai||null})));
+const lama=data.filter(x=>ta.includes(thnTA(x.ta))).map(x=>x.id),{error}=await sb.from("kalender_akademik").insert(draf.map(({tebak,...x})=>({...x,waktu:pakaiOcr?null:x.waktu,ta:`${thnTA(x.ta)} ${semTgl(x.mulai)}`,selesai:x.selesai||null})));
 if(error){b.disabled=false;return info.textContent="Gagal menyimpan: "+error.message}
 const h=lama.length?await sb.from("kalender_akademik").delete().in("id",lama):{};draf=[];wadah.textContent="";info.textContent=h.error?"Tersimpan, tetapi data lama gagal dihapus: "+h.error.message:"Kalender tersimpan.";muatK()};
 muatK();addEventListener("hashchange",()=>{if(/kalender/.test(location.hash))muatK()});}
