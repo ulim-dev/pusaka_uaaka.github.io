@@ -594,8 +594,10 @@ async function unggah(folder,file){const ext=jenisBerkas[file.type];if(!ext)thro
 const nama=`${folder}/${crypto.randomUUID()}.${ext}`,{error}=await sb.storage.from(BUCKET).upload(nama,file,{contentType:file.type});if(error)throw error;return nama}
 const buang=async f=>{if(!f)return"";const{data,error}=await sb.storage.from(BUCKET).remove([f]);return error||!data.length?" File lamanya masih ada di storage.":""};
 async function lihatBerkas(e){const a=e.target.closest("[data-berkas]");if(!a)return false;e.preventDefault();
-const jendela=window.open("","_blank");const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(a.dataset.berkas,600);
-if(error){jendela?.close();notif("Dokumen tidak bisa dibuka. Coba login dulu.")}else if(jendela){jendela.opener=null;jendela.location=data.signedUrl}else location.href=data.signedUrl;return true}
+const d=$("doc"),fr=d.querySelector("iframe");fr.removeAttribute("src");$("dmsg").textContent="Memuat dokumen…";if(!d.open)d.showModal();const n=++bukaKe;
+const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(a.dataset.berkas,600);
+if(n===bukaKe&&d.open){if(error)$("dmsg").textContent="Dokumen tidak bisa dibuka. Coba login dulu.";else{fr.src=data.signedUrl;$("dmsg").textContent=""}}
+return true}
 let bacaDok=0;
 async function isiDariPdf(){const f=$("fdok"),file=f.elements.pdf.files[0],n=++bacaDok;if(!file)return;const basi=()=>n!==bacaDok;
 if(!f.elements.judul.value)f.elements.judul.value=[f.elements.jenis.value,f.elements.bea.disabled?"":f.elements.bea.value].join(" ").trim();notif("Membaca PDF…");
