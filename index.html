@@ -814,8 +814,13 @@ fsk.elements.judul.value=id?lama?asli(lama[1]):"Mahasiswa "+(JENIS[id]||ST[ST_KO
 pesan(!id?"":lama?"Kategori ini sudah punya SK. Menyimpan akan menggantinya.":"Lengkapi nomor dan tanggal, lalu klik Simpan SK.")}
 // ===== Baca nomor, judul, tanggal dari PDF SK =====
 const BLN="Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember";
+// nomor SK wajib memuat "SK/" dan "STIKes Akbidyo", dicari di kepala surat sebelum Menimbang/Mengingat
+window.cariNoSK=t=>{const kepala=String(t).split(/\b(?:Menimbang|Mengingat|Memperhatikan)\b/i)[0]
+.replace(/ST[I1l|]KES[\s.\-]*AKB[I1l|]D\s*YO/gi,m=>m.replace(/\|/g,"I").replace(/\s+/g,"~"))
+.replace(/[ \t]*[\/|\\][ \t]*/g,"/");
+return((kepala.match(/[\w.\-~]*(?:\/[\w.\-~]+)+/g)||[]).find(x=>/(^|[\/.\-])SK\//i.test(x)&&/ST[I1l]KES[~.\-]*AKB[I1l]D~?YO/i.test(x))||"").replace(/~/g," ").replace(/[.\-]+$/,"")};
 function polaSK(t){const ambil=r=>(t.match(r)?.[1]||"").replace(/\s+/g," ").trim();
-return{nomor:ambil(/\bN[O0]M[O0]R\b\s*[:;.\-]?\s*([^\n]*\d[^\n]*)/i),
+return{nomor:window.cariNoSK(t),
 judul:ambil(/\bTENTANG\b\s*([\s\S]{5,300}?)\s*(?=\n\s*(?:DENGAN RAHMAT|BISMILLAH|REKTOR|DIREKTUR|KETUA|DEKAN|Menimbang))/i),
 tanggal:ambil(new RegExp("(?:Ditetapkan|Pada\\s+tanggal)[\\s\\S]{0,80}?(\\d{1,2}\\s+(?:"+BLN+")\\s+\\d{4})","i"))}}
 async function teksPdf(file){if(!window.pdfjsLib)throw new Error("pembaca PDF gagal dimuat");
@@ -944,7 +949,7 @@ const singkat=v=>v.replace(new RegExp(BLN,"i"),b=>b.toLowerCase()=="agustus"?"Ag
 if(K.some(k=>!h[k])&&sb){pesan("Meminta bantuan AI…");
 const teks=hal[0].slice(0,4000)+(hal.length>1?"\n...\n"+(hal.find((x,i)=>i&&/Ditetapkan/i.test(x))||hal[hal.length-1]).slice(-1900):"");
 const{data,error}=await sb.functions.invoke("baca-sk",{body:{teks}});
-if(error)console.error(error);else K.forEach(k=>{if(!h[k]&&typeof data?.[k]=="string")h[k]=data[k]})}
+if(error)console.error(error);else K.forEach(k=>{if(!h[k]&&typeof data?.[k]=="string")h[k]=k=="nomor"?window.cariNoSK(data[k]):data[k]})}
 if(basi())return;const kosong=[];
 K.forEach((k,i)=>{const v=(k=="tanggal"?singkat(h[k]||""):h[k]||"").replace(/[<>]/g,"").replace(/"/g,"'").trim();if(!v)kosong.push(k);else if(fsk.elements[k].value===awal[i])fsk.elements[k].value=v});
 const m=semua.match(/semester\s+(ganjil|genap)[\s\S]{0,25}?(20\d\d)\s*\/\s*(20\d\d)/i),pilih=fsk.elements.ta.value;
@@ -1210,7 +1215,7 @@ $("fskk").onsubmit=async ev=>{ev.preventDefault();const form=ev.target,tombol=ev
 try{if(pdf.type!="application/pdf")throw new Error("file harus PDF");o.file=await unggah("sk-kaldik",pdf);const{error}=await sb.from("sk_kaldik").insert(o);if(error){await buang(o.file);throw error}form.reset();await muatSKK();notif("SK Kaldik tersimpan.")}catch(err){notif("Gagal menyimpan SK: "+err.message)}finally{tombol.disabled=false}};
 let skDariPdf=false;$("fskk").onreset=()=>{skDariPdf=false};
 const BLN=["januari","februari","maret","april","mei","juni","juli","agustus","september","oktober","november","desember"];
-const uraiSK=(teks,h)=>{const t=teks.replace(/\s+/g," ");h.nomor||=(t.match(/(?:\bnom[o0e]r|\bno ?\.)(?: ?sk)? ?[:;=.\-]* ?([0-9A-Z][\w.\-]*(?: ?[\/|\\] ?[\w.\-]+)+)/i)?.[1]||"").replace(/ /g,"").replace(/[|\\]/g,"/");h.cuplikan||=t.match(/\bnom[o0e]r.{0,50}/i)?.[0]||"";
+const uraiSK=(teks,h)=>{const t=teks.replace(/\s+/g," ");h.nomor||=window.cariNoSK(teks);h.cuplikan||=t.match(/\bnom[o0e]r.{0,50}/i)?.[0]||"";
 const m=t.match(new RegExp(`(?:pada tanggal|ditetapkan.{0,60}?tanggal|tanggal ?:) ?:? ?(\\d{1,2}) (${BLN.join("|")}) (20\\d\\d)`,"i"));if(m&&!h.tanggal)h.tanggal=`${m[3]}-${String(BLN.indexOf(m[2].toLowerCase())+1).padStart(2,"0")}-${m[1].padStart(2,"0")}`};
 const isiFormSK=(file,ta,h)=>{const x=$("fskk").elements,d=new DataTransfer();d.items.add(file);x.pdf.files=d.files;x.ta.value=(ta.match(/\d{4}\/\d{4}/)||[""])[0];x.nomor.value=h.nomor||"";x.tanggal.value=h.tanggal||"";skDariPdf=true;
 if(file.size>5*1024*1024)notif("PDF lebih dari 5 MB, jadi belum bisa disimpan untuk publik. Kecilkan dulu file-nya.");else if(!h.nomor||!h.tanggal)notif(`Nomor atau tanggal SK belum terbaca. Isi manual di bagian SK.\n${h.cuplikan?"Teks yang terbaca: "+h.cuplikan:"Kata Nomor tidak ditemukan di PDF ini."}`)};
