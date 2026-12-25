@@ -1210,10 +1210,10 @@ $("fskk").onsubmit=async ev=>{ev.preventDefault();const form=ev.target,tombol=ev
 try{if(pdf.type!="application/pdf")throw new Error("file harus PDF");o.file=await unggah("sk-kaldik",pdf);const{error}=await sb.from("sk_kaldik").insert(o);if(error){await buang(o.file);throw error}form.reset();await muatSKK();notif("SK Kaldik tersimpan.")}catch(err){notif("Gagal menyimpan SK: "+err.message)}finally{tombol.disabled=false}};
 let skDariPdf=false;$("fskk").onreset=()=>{skDariPdf=false};
 const BLN=["januari","februari","maret","april","mei","juni","juli","agustus","september","oktober","november","desember"];
-const uraiSK=(teks,h)=>{const t=teks.replace(/\s+/g," ");h.nomor||=(t.match(/nomor\s*[:.]?\s*([0-9A-Z][\w.\-]*(?: ?\/ ?[\w.\-]+)+)/i)?.[1]||"").replace(/ /g,"");
+const uraiSK=(teks,h)=>{const t=teks.replace(/\s+/g," ");h.nomor||=(t.match(/(?:\bnom[o0e]r|\bno ?\.)(?: ?sk)? ?[:;=.\-]* ?([0-9A-Z][\w.\-]*(?: ?[\/|\\] ?[\w.\-]+)+)/i)?.[1]||"").replace(/ /g,"").replace(/[|\\]/g,"/");h.cuplikan||=t.match(/\bnom[o0e]r.{0,50}/i)?.[0]||"";
 const m=t.match(new RegExp(`(?:pada tanggal|ditetapkan.{0,60}?tanggal|tanggal ?:) ?:? ?(\\d{1,2}) (${BLN.join("|")}) (20\\d\\d)`,"i"));if(m&&!h.tanggal)h.tanggal=`${m[3]}-${String(BLN.indexOf(m[2].toLowerCase())+1).padStart(2,"0")}-${m[1].padStart(2,"0")}`};
 const isiFormSK=(file,ta,h)=>{const x=$("fskk").elements,d=new DataTransfer();d.items.add(file);x.pdf.files=d.files;x.ta.value=(ta.match(/\d{4}\/\d{4}/)||[""])[0];x.nomor.value=h.nomor||"";x.tanggal.value=h.tanggal||"";skDariPdf=true;
-if(file.size>5*1024*1024)notif("PDF lebih dari 5 MB, jadi belum bisa disimpan untuk publik. Kecilkan dulu file-nya.");else if(!h.nomor||!h.tanggal)notif("Nomor atau tanggal SK belum terbaca. Isi manual di bagian SK.")};
+if(file.size>5*1024*1024)notif("PDF lebih dari 5 MB, jadi belum bisa disimpan untuk publik. Kecilkan dulu file-nya.");else if(!h.nomor||!h.tanggal)notif(`Nomor atau tanggal SK belum terbaca. Isi manual di bagian SK.\n${h.cuplikan?"Teks yang terbaca: "+h.cuplikan:"Kata Nomor tidak ditemukan di PDF ini."}`)};
 const tampil=()=>{agenda();tampilSKK();const d=data.filter(x=>thnTA(x.ta)==pilih.value);$("kal-isi").innerHTML=galat?`<p>${e(galat)}</p>`:d.length?tabel(d):"<p>Kalender belum diisi.</p>";tampilAdm()};
 // ----- daftar admin: saring per TA, hapus sebagian atau sekaligus -----
 const dipilih=new Set();let saringTA="";
@@ -1296,7 +1296,7 @@ const ocr=async()=>{if(!w){w=await Tesseract.createWorker("ind");await w.setPara
 for(let n=1;n<=pdf.numPages;n++){const hal=await pdf.getPage(n),vp=hal.getViewport({scale:1700/hal.getViewport({scale:1}).width}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;await hal.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
 const kata=(await hal.getTextContent()).items.filter(i=>i.str.trim()).map(i=>{const m=pdfjsLib.Util.transform(vp.transform,i.transform);return{s:i.str,x:m[4],y:m[5],w:i.width*vp.scale,h:Math.hypot(m[2],m[3])}});
 const digital=kata.reduce((j,k)=>j+k.s.length,0)>100;
-if(!infoSK.nomor||!infoSK.tanggal)uraiSK(digital?kata.map(k=>k.s).join(" "):(await (await ocr()).recognize(c)).data.text,infoSK);
+if(!infoSK.nomor||!infoSK.tanggal)uraiSK(digital?[...kata].sort((a,b)=>Math.abs(a.y-b.y)<a.h*.5?a.x-b.x:a.y-b.y).map((k,i,a)=>(i&&(Math.abs(k.y-a[i-1].y)>=k.h*.5||k.x-a[i-1].x-a[i-1].w>k.h*.15)?" ":"")+k.s).join(""):(await (await ocr()).recognize(c)).data.text,infoSK);
 let besar;if(!digital){const v2=hal.getViewport({scale:vp.scale*2});besar=document.createElement("canvas");besar.width=v2.width;besar.height=v2.height;await hal.render({canvasContext:besar.getContext("2d"),viewport:v2}).promise}
 if(!ta){ta=((digital?kata.map(k=>k.s).join(" "):(await (await ocr()).recognize(c)).data.text).match(/20\d\d\s*\/\s*20\d\d/)||[""])[0].replace(/\s/g,"")||(n==pdf.numPages?thn:"")}
 const taPakai=ta||thn;const baris=selTabel(c,185);for(const r of selTabel(c,130))if(!baris.some(a=>Math.abs(a[0].top-r[0].top)<20))baris.push(r);baris.sort((a,b)=>a[0].top-b[0].top);for(let i=0;i<baris.length;i++){info.textContent=`Membaca halaman ${n}/${pdf.numPages}, baris ${i+1}/${baris.length}…`;const isi=[];for(const r of baris[i].slice(1))isi.push((digital?teksSel(kata,r):(await (await ocr()).recognize(potongSel(besar,r))).data.text).trim().replace(/\s*\n\s*/g,isi.length?"; ":" "));
