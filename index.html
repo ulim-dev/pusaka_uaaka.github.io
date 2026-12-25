@@ -801,11 +801,11 @@ $("lk-isi").innerHTML=data.map(x=>`<div class="dok"><b>${aman_(x.posisi)}</b>, $
 let temuan=[];
 $("ai-prodi").innerHTML=[D3,MK,FA,KB,PB].map(p=>`<option>${p}</option>`).join("");
 $("ai-cari").onclick=async()=>{const b=$("ai-cari"),info=$("ai-info"),prodi=$("ai-prodi").value;b.disabled=true;$("ai-hasil").textContent="";info.textContent="AI sedang mencari, bisa sampai 1 menit…";
-try{const{data,error}=await sb.functions.invoke("cari-loker",{body:{prodi,wilayah:$("ai-wilayah").value.trim()}});if(error)throw error;
+try{const{data,error}=await sb.functions.invoke("quick-task",{body:{prodi,wilayah:$("ai-wilayah").value.trim()}});if(error)throw error;
 temuan=(data.loker||[]).map(x=>({...x,keterangan:`Prodi: ${prodi}. ${x.keterangan||""}`}));
 info.textContent=temuan.length?`${temuan.length} lowongan ditemukan. Buka sumbernya dan pastikan masih dibuka sebelum disimpan.`:"Belum ada lowongan yang cocok. Coba kosongkan wilayah.";
 $("ai-hasil").innerHTML=temuan.map((x,i)=>`<div class="dok"><b>${aman_(x.posisi)}</b>, ${aman_(x.instansi)}<br><small>${aman_(x.lokasi)} · Batas ${aman_(x.batas||"tidak disebut")}</small><br>${aman_(x.keterangan)}<br><a class="doc" href="${aman_(x.tautan)}" target="_blank" rel="noopener">Cek sumber ↗</a> <button type="button" data-ai="${i}">Pakai</button></div>`).join("")}
-catch(e){console.error(e);info.textContent="Pencarian gagal. Pastikan fungsi cari-loker sudah dipasang dan Anda masuk sebagai admin."}
+catch(e){console.error(e);const r=e.context;let rinci=e.message;if(r&&r.text)rinci=`HTTP ${r.status}: ${(await r.text().catch(()=>"")).slice(0,300)}`;info.textContent="Pencarian gagal. "+rinci}
 finally{b.disabled=false}};
 $("ai-hasil").onclick=e=>{const x=temuan[e.target.closest("[data-ai]")?.dataset.ai];if(!x)return;lk.reset();
 for(const k of["posisi","instansi","lokasi","batas","tautan","keterangan"])lk.elements[k].value=x[k]||"";
