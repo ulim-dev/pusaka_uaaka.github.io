@@ -343,6 +343,7 @@ main:has(>#v-beranda:not([hidden])){max-width:1300px;display:flex;flex-direction
 .lk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:12px 0}.lk{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;overflow-wrap:anywhere}
 .lk-foto{display:grid;place-items:center;aspect-ratio:4/3;background:var(--bg);border-bottom:1px solid var(--line);cursor:zoom-in}.lk-foto{position:relative;flex:none;overflow:hidden}.lk-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.lk-foto:has(img){background:#fff}.lk-foto.kosong{cursor:default;font-size:3rem;font-weight:700;color:var(--blue)}
 .lk-isian{display:flex;flex-direction:column;gap:4px;padding:12px;flex:1}.lk-isian h4,.lk-isian p{margin:0}.lk-isian>div{margin-top:auto;padding-top:8px}
+.lk[hidden]{display:none}.lk-tab{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.lk-tab [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--bg)}
 .lk-besar{padding:0;border:0;background:none;cursor:zoom-out}.lk-besar img{display:block;max-width:92vw;max-height:90vh}.lk-besar::backdrop{background:#000c}
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.tema||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}catch(e){document.documentElement.dataset.theme="light"}</script></head><body>
@@ -801,7 +802,9 @@ const admin=(await sb.rpc("is_admin")).data===true;lk.hidden=$("tr-unduh").hidde
 let q=sb.from("loker").select("*").order("batas");if(!admin)q=q.gte("batas",new Date().toLocaleDateString("sv"));
 const{data,error}=await q;if(error){$("lk-isi").textContent="Info loker belum bisa dimuat.";return}
 const hari=new Date().toLocaleDateString("sv");
-$("lk-isi").innerHTML=data.length?`<div class="lk-grid">${data.map(x=>`<article class="lk">${/^(data:image\/|https:\/\/)/.test(x.foto||"")?`<a class="lk-foto" data-lihat><img referrerpolicy="no-referrer" src="${aman_(x.foto)}" alt="Poster lowongan ${aman_(x.posisi)}" loading="lazy"></a>`:`<div class="lk-foto kosong" aria-hidden="true">${aman_((x.instansi||"?")[0].toUpperCase())}</div>`}<div class="lk-isian"><h4>${aman_(x.posisi)}</h4><b>${aman_(x.instansi)}</b><small>${aman_(x.lokasi)}</small><small>${x.batas<hari?"Sudah ditutup":"Batas lamaran "+new Date(x.batas+"T00:00").toLocaleDateString("id-ID",{dateStyle:"long"})}</small><p>${aman_(x.keterangan)}</p><div>${/^https?:\/\//i.test(x.tautan||"")?`<a class="doc" href="${aman_(x.tautan)}" target="_blank" rel="noopener">Lihat lowongan ↗</a>`:""}${admin?` <button type="button" data-lk="${x.id}">Hapus</button>`:""}</div></div></article>`).join("")}</div>`:"<p><small>Belum ada lowongan.</small></p>"}
+dataLk=data;
+$("lk-isi").innerHTML=data.length?`<div class="lk-tab" role="group" aria-label="Kompetensi">${["Semua",...Object.keys(KOMP),...(data.some(x=>!kompetensi(x))?["Lainnya"]:[])].map(k=>`<button type="button" data-tab="${k}">${k} (${data.filter(x=>cocokTab(x,k)).length})</button>`).join("")}</div><p id="lk-kosong" hidden><small>Belum ada lowongan untuk kompetensi ini.</small></p><div class="lk-grid">${data.map(x=>`<article class="lk" data-k="${kompetensi(x)}">${/^(data:image\/|https:\/\/)/.test(x.foto||"")?`<a class="lk-foto" data-lihat><img referrerpolicy="no-referrer" src="${aman_(x.foto)}" alt="Poster lowongan ${aman_(x.posisi)}" loading="lazy"></a>`:`<div class="lk-foto kosong" aria-hidden="true">${aman_((x.instansi||"?")[0].toUpperCase())}</div>`}<div class="lk-isian"><h4>${aman_(x.posisi)}</h4><b>${aman_(x.instansi)}</b><small>${aman_(x.lokasi)}</small><small>${x.batas<hari?"Sudah ditutup":"Batas lamaran "+new Date(x.batas+"T00:00").toLocaleDateString("id-ID",{dateStyle:"long"})}</small><p>${aman_(x.keterangan)}</p><div>${/^https?:\/\//i.test(x.tautan||"")?`<a class="doc" href="${aman_(x.tautan)}" target="_blank" rel="noopener">Lihat lowongan ↗</a>`:""}${admin?` <button type="button" data-lk="${x.id}">Hapus</button>`:""}</div></div></article>`).join("")}</div>`:"<p><small>Belum ada lowongan.</small></p>";
+saring()}
 // pencarian loker dengan AI (khusus admin); hasil diperiksa dulu sebelum disimpan
 let temuan=[],fotoAI=null;
 lk.addEventListener("reset",()=>fotoAI=null);
@@ -817,12 +820,19 @@ $("ai-hasil").onclick=e=>{const x=temuan[e.target.closest("[data-ai]")?.dataset.
 for(const k of["posisi","instansi","lokasi","batas","tautan","keterangan"])lk.elements[k].value=x[k]||"";
 fotoAI=/^https:\/\//i.test(x.foto||"")?x.foto:null;
 lk.scrollIntoView({behavior:"smooth"});notif(x.batas?"Perhatian: periksa isian, lalu klik Simpan.":"Perhatian: isi batas lamaran dulu, lalu klik Simpan.")};
+const KOMP={"Kebidanan":/bidan/i,"Perekam Medis":/rekam medis|perekam|\bMIK\b|PMIK|\bkoder\b|\bcoder\b|casemix/i,"Farmasi":/farmasi|apoteker|apotek|medical rep/i};
+let dataLk=[],tabLk="Semua";
+// satu lowongan bisa masuk lebih dari satu kompetensi
+const kompetensi=x=>Object.keys(KOMP).filter(k=>KOMP[k].test(`${x.posisi} ${x.keterangan||""}`)).join("|");
+const cocokTab=(x,k)=>k=="Semua"||(k=="Lainnya"?!kompetensi(x):kompetensi(x).includes(k));
+const saring=()=>{let n=0;$("lk-isi").querySelectorAll(".lk").forEach(c=>{c.hidden=!(tabLk=="Semua"||(tabLk=="Lainnya"?!c.dataset.k:c.dataset.k.includes(tabLk)));if(!c.hidden)n++});$("lk-isi").querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab==tabLk));const z=$("lk-kosong");if(z)z.hidden=n>0};
 const kecilkan=async f=>{const g=await createImageBitmap(f),k=Math.min(1,900/Math.max(g.width,g.height)),c=document.createElement("canvas");c.width=g.width*k;c.height=g.height*k;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(g,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.75)};
 const isian=f=>Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,v.trim()||null]));
 lk.onsubmit=async e=>{e.preventDefault();const o=isian(lk),file=$("lk-foto").files[0];if(file)try{o.foto=await kecilkan(file)}catch{return notif("Foto tidak bisa dibaca. Pakai JPG atau PNG.")}
 if(!file&&fotoAI)o.foto=fotoAI;
 const{error}=await sb.from("loker").insert(o);if(error)return notif("Gagal menyimpan: "+error.message);lk.reset();muatLoker()};
-$("lk-isi").onclick=async e=>{const p=e.target.closest("[data-lihat]");if(p){const d=document.createElement("dialog");d.className="lk-besar";d.innerHTML=`<img src="${p.firstChild.src}" alt="">`;d.onclick=()=>d.remove();document.body.append(d);d.showModal();return}
+$("lk-isi").onclick=async e=>{const t=e.target.closest("[data-tab]");if(t){tabLk=t.dataset.tab;return saring()}
+const p=e.target.closest("[data-lihat]");if(p){const d=document.createElement("dialog");d.className="lk-besar";d.innerHTML=`<img src="${p.firstChild.src}" alt="">`;d.onclick=()=>d.remove();document.body.append(d);d.showModal();return}
 const id=e.target.dataset.lk;if(!id||!confirm("Hapus lowongan ini?"))return;const{error}=await sb.from("loker").delete().eq("id",id);if(error)notif("Gagal menghapus: "+error.message);else muatLoker()};
 tr.onsubmit=async e=>{e.preventDefault();if(!sb)return;const b=tr.querySelector("button");b.disabled=true;const{error}=await sb.from("tracer").insert(isian(tr));b.disabled=false;$("tr-info").textContent=error?"Gagal mengirim: "+error.message:"Terima kasih, data Anda sudah terkirim.";if(!error)tr.reset()};
 $("tr-unduh").onclick=async()=>{const data=[];for(;;){const h=await sb.from("tracer").select("*").order("id").range(data.length,data.length+999);if(h.error)return notif("Gagal mengunduh: "+h.error.message);data.push(...h.data);if(h.data.length<1000)break}
