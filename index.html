@@ -348,7 +348,8 @@ main:has(>#v-beranda:not([hidden])){max-width:1300px;display:flex;flex-direction
 .al-menu{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.al-menu a{padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);text-decoration:none}.al-menu a[data-aktif]{background:var(--blue);border-color:var(--blue);color:var(--bg);font-weight:700}
 #v-beranda{position:relative;padding-bottom:40px}#v-beranda>#pengunjung{position:absolute;right:0;bottom:0;margin:0;z-index:5;box-shadow:0 -4px 16px #0004}
 #kal-beranda li{cursor:pointer}#kal-beranda li:hover,#kal-beranda li:focus-visible{border-color:var(--a)}
-#agenda-detail{position:fixed;inset:0;margin:auto;height:fit-content;max-height:80vh;overflow:auto;width:min(440px,calc(100vw - 32px));box-sizing:border-box;border:1px solid var(--line);border-radius:18px;padding:24px;background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0008;text-align:left;overflow-wrap:anywhere}#agenda-detail::backdrop{background:#0009;backdrop-filter:blur(3px)}#agenda-detail form{display:flex;justify-content:center}#agenda-detail h3{margin:0 0 16px;text-align:center}#agenda-detail dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 16px}#agenda-detail dt{color:var(--mut)}#agenda-detail dd{margin:0}
+#agenda-detail{position:fixed;inset:0;margin:auto;height:fit-content;width:min(440px,calc(100vw - 32px));color:var(--ink);text-align:left;overflow-wrap:anywhere}#agenda-detail::backdrop{background:#0009;backdrop-filter:blur(3px)}#agenda-detail>.kotak{padding:22px}#agenda-detail h3{margin:0 0 16px}
+#agenda-detail dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}#agenda-detail dt{color:var(--mut)}#agenda-detail dd{margin:0}
 #tr-form fieldset{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;align-content:start;min-width:0}#tr-form fieldset[hidden]{display:none}#tr-form fieldset>p{grid-column:1/-1;margin:0}
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.tema||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}catch(e){document.documentElement.dataset.theme="light"}</script></head><body>
@@ -1328,7 +1329,7 @@ return `<li data-id="${x.id}" tabindex="0" role="button" aria-haspopup="dialog"$
 const rinci=ev=>{const li=ev.target.closest("li[data-id]"),x=li&&data.find(x=>String(x.id)==li.dataset.id);if(!x)return;ev.preventDefault();
 const baris=[["Tanggal",x.waktu||rentang(x)],["Status",li.querySelector(".sisa").textContent],["Pelaksana",x.pelaksana],["Keterangan",x.keterangan],["Tahun akademik",thnTA(x.ta)]].filter(b=>b[1]);
 const d=document.createElement("dialog");d.id="agenda-detail";d.setAttribute("aria-labelledby","agenda-judul");
-d.innerHTML=`<h3 id="agenda-judul">${e(x.kegiatan)}</h3><dl>${baris.map(([k,v])=>`<dt>${k}</dt><dd>${e(v)}</dd>`).join("")}</dl><form method="dialog"><button>Tutup</button></form>`;
+d.className="luar";d.innerHTML=`<button type="button" class="tutup-luar">Tutup ✕</button><div class="kotak"><h3 id="agenda-judul">${e(x.kegiatan)}</h3><dl>${baris.map(([k,v])=>`<dt>${k}</dt><dd>${e(v)}</dd>`).join("")}</dl></div>`;d.firstChild.onclick=()=>d.close();
 d.onclick=c=>{const k=d.getBoundingClientRect();if(c.target==d&&(c.clientX<k.left||c.clientX>k.right||c.clientY<k.top||c.clientY>k.bottom))d.close()};d.onclose=()=>d.remove();document.body.append(d);d.showModal()};
 $("kal-beranda").onclick=rinci;$("kal-beranda").onkeydown=ev=>{if(ev.key=="Enter"||ev.key==" ")rinci(ev)};
 let hariTampil=new Date().toDateString();setInterval(()=>{const h=new Date().toDateString();if(h!=hariTampil){hariTampil=h;agenda()}},60000);
