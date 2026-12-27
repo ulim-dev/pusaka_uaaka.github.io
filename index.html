@@ -190,7 +190,7 @@ svg>a:hover .lmb,svg>a:focus-visible .lmb{animation:balik 1.6s ease-in-out infin
 .pie li{animation:legenda .4s ease-out .6s both}
 @keyframes legenda{from{opacity:0;transform:translateX(-10px)}}
 
-#v-status[data-tab=sk] #list,#v-status[data-tab=tabel] #ts-sk,#ts-kosong{display:none}
+#v-status[data-tab=sk] #list,#v-status[data-tab=tabel] #ts-sk,#ts-kosong{display:none}#v-status.tamu #ts [data-tab=sk],#v-status.tamu #ts-sk{display:none}
 #v-status[data-tab=tabel]:has(#list[hidden]) #ts-kosong{display:block}
 #sb [data-k]{cursor:pointer}#sb [data-k]:hover{background:color-mix(in srgb,var(--blue) 18%,transparent)}#sb [data-k]:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 #tren polyline[data-garis],#tren circle[data-t],#tren td[data-t],#bea [data-g],#pres [data-g]{cursor:pointer}#tren td[data-t]:hover,#bea [data-g]:hover,#pres [data-g]:hover{background:color-mix(in srgb,var(--blue) 14%,transparent)}
@@ -754,7 +754,9 @@ $("reset").onclick=()=>{status=null;sk="";["q","t"].forEach(id=>$(id).value="");
 $("csv").onclick=()=>{if(!user)return;const t=[["TA","NIM","Nama","Prodi","Semester","Kategori","Status"],...shown.map(r=>[r.ta,r.nim,r.nama,r.p,r.s,KAT[r.k],ST[r.st]])].map(a=>a.map(v=>`"${v}"`).join(",")).join("\n");
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download="status_mahasiswa.csv";a.click()};
 ["copy","cut","contextmenu","dragstart"].forEach(ev=>document.addEventListener(ev,e=>{if(user)return;const g=getSelection();if(["list","bea"].some(id=>{const l=$(id);return l.contains(e.target)||((ev=="copy"||ev=="cut")&&g.rangeCount&&!g.isCollapsed&&g.containsNode(l,true))}))e.preventDefault()}));
-const setUser=u=>{if((u?u.id:null)===(user?user.id:null))return;user=u;if(!u&&$("doc").open)$("doc").close();$("csv").hidden=!u;$("list").classList.toggle("kunci",!u);$("auth").textContent=u?"Keluar":"Masuk";$("auth").title=u?u.email:"";$("admin-nama").textContent=u?(u.user_metadata?.full_name||u.user_metadata?.name||String(u.email||"").split("@")[0]):"";$("info").dataset.id="";rows.length=0;draw();setTimeout(muat)};
+const aturSK=masuk=>{$("v-status").classList.toggle("tamu",!masuk);$("ts").querySelector(`[data-tab=${masuk?"sk":"tabel"}]`).click()};
+aturSK(false);
+const setUser=u=>{if((u?u.id:null)===(user?user.id:null))return;user=u;aturSK(!!u);if(!u&&$("doc").open)$("doc").close();$("csv").hidden=!u;$("list").classList.toggle("kunci",!u);$("auth").textContent=u?"Keluar":"Masuk";$("auth").title=u?u.email:"";$("admin-nama").textContent=u?(u.user_metadata?.full_name||u.user_metadata?.name||String(u.email||"").split("@")[0]):"";$("info").dataset.id="";rows.length=0;draw();setTimeout(muat)};
 if(sb){sb.auth.getSession().then(({data})=>setUser(data.session?data.session.user:null));sb.auth.onAuthStateChange((_e,ses)=>setUser(ses?ses.user:null))}
 $("auth").onclick=()=>{$("drawer").close();user?sb.auth.signOut():askLogin("")};
 $("about-link").onclick=e=>{e.preventDefault();$("about").showModal()};
